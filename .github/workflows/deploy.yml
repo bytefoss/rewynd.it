@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Guard — no personal export data in the repo
+        run: bash scripts/check-no-export-data.sh
       - run: npm ci
       - run: npm run lint
       - run: npm test

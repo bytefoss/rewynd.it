@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "fixture": "tsx scripts/make-fixture-zip.ts"
+    "fixture": "tsx scripts/make-fixture-zip.ts",
+    "check:data": "bash scripts/check-no-export-data.sh",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

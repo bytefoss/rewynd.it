@@ -76,6 +76,10 @@ Never commit a real export or anything from one: names, usernames, messages, num
 in code, fixtures, tests, screenshots, comments or commits. `.gitignore` excludes `*.zip` and extracted
 export folders. All tests use the seeded generator in `src/lib/demo/makeFixture.ts`.
 
+A pre-commit and pre-push hook (`.githooks/`, enabled by `npm install`) and the first CI step run
+`scripts/check-no-export-data.sh`. It blocks ZIPs, export folders, media files, files over 1 MB and raw export
+JSON. Run it any time with `npm run check:data`.
+
 ### Architecture
 
 ```
