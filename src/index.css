@@ -1,0 +1,174 @@
+@import 'tailwindcss';
+
+/* Self-hosted fonts (bundled from npm, never fetched from a CDN). */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/bricolage-grotesque/wght.css';
+@import '@fontsource/noto-sans-malayalam/400.css';
+@import '@fontsource/noto-sans-malayalam/600.css';
+@import '@fontsource-variable/noto-sans-devanagari/wght.css';
+@import '@fontsource-variable/noto-sans-tamil/wght.css';
+@import '@fontsource/noto-color-emoji/400.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Neutral "paper / ink" greys, one accent (lagoon teal),
+ * and a warm secondary (amber) used sparingly for highlights.
+ */
+:root {
+  --background: oklch(0.985 0.003 90);
+  --foreground: oklch(0.22 0.01 260);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --muted: oklch(0.96 0.004 90);
+  --muted-foreground: oklch(0.47 0.012 260);
+  --border: oklch(0.91 0.005 90);
+  --input: oklch(0.89 0.006 90);
+  --ring: oklch(0.55 0.11 185);
+  --accent: oklch(0.52 0.1 185);
+  --accent-foreground: oklch(0.99 0 0);
+  --accent-soft: oklch(0.95 0.03 185);
+  --accent-soft-foreground: oklch(0.38 0.08 185);
+  --highlight: oklch(0.8 0.15 80);
+  --danger: oklch(0.55 0.19 25);
+  --danger-soft: oklch(0.96 0.03 25);
+  --success: oklch(0.55 0.13 150);
+  --chart-1: oklch(0.52 0.1 185);
+  --chart-2: oklch(0.7 0.14 70);
+  --chart-3: oklch(0.55 0.14 280);
+  --chart-4: oklch(0.62 0.15 20);
+  --chart-5: oklch(0.6 0.12 140);
+  --heat-0: oklch(0.95 0.005 90);
+  --heat-1: oklch(0.88 0.05 185);
+  --heat-2: oklch(0.76 0.08 185);
+  --heat-3: oklch(0.62 0.1 185);
+  --heat-4: oklch(0.48 0.1 185);
+  --sidebar: oklch(0.975 0.004 90);
+  --overlay: oklch(0.2 0.01 260 / 0.45);
+  --radius: 1rem;
+  color-scheme: light;
+}
+
+.dark {
+  --background: oklch(0.17 0.008 260);
+  --foreground: oklch(0.94 0.005 90);
+  --card: oklch(0.205 0.009 260);
+  --card-foreground: var(--foreground);
+  --muted: oklch(0.24 0.009 260);
+  --muted-foreground: oklch(0.72 0.012 260);
+  --border: oklch(0.29 0.01 260);
+  --input: oklch(0.33 0.01 260);
+  --ring: oklch(0.72 0.1 185);
+  --accent: oklch(0.74 0.11 185);
+  --accent-foreground: oklch(0.18 0.02 185);
+  --accent-soft: oklch(0.28 0.04 185);
+  --accent-soft-foreground: oklch(0.86 0.07 185);
+  --highlight: oklch(0.82 0.14 80);
+  --danger: oklch(0.7 0.16 25);
+  --danger-soft: oklch(0.28 0.05 25);
+  --success: oklch(0.72 0.13 150);
+  --chart-1: oklch(0.74 0.11 185);
+  --chart-2: oklch(0.8 0.13 75);
+  --chart-3: oklch(0.72 0.12 285);
+  --chart-4: oklch(0.72 0.14 25);
+  --chart-5: oklch(0.74 0.12 145);
+  --heat-0: oklch(0.24 0.009 260);
+  --heat-1: oklch(0.34 0.04 185);
+  --heat-2: oklch(0.46 0.07 185);
+  --heat-3: oklch(0.6 0.09 185);
+  --heat-4: oklch(0.76 0.11 185);
+  --sidebar: oklch(0.19 0.008 260);
+  --overlay: oklch(0.05 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-highlight: var(--highlight);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-sidebar: var(--sidebar);
+  --font-sans: 'Inter Variable', 'Noto Sans Malayalam', 'Noto Sans Devanagari Variable', 'Noto Sans Tamil Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', 'Noto Sans Malayalam', 'Noto Sans Devanagari Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --radius-2xl: var(--radius);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Privacy blur mode: blurs any element marked as personal data. */
+.privacy-blur [data-private] {
+  filter: blur(6px);
+  transition: filter 150ms;
+}
+.privacy-blur [data-private]:hover {
+  filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--muted) 25%, var(--border) 50%, var(--muted) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
