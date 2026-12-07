@@ -120,3 +120,7 @@ One-time setup:
    (the account ID is on the Workers & Pages overview page).
 3. Optionally set the repository variable `CLOUDFLARE_PROJECT_NAME` (default `rewynd`).
    The workflow creates the project on its first run if it does not exist.
+
+## License
+
+[MIT](LICENSE). The source is at [github.com/bytefoss/rewynd.it](https://github.com/bytefoss/rewynd.it); issues and pull requests are welcome.

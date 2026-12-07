@@ -2,7 +2,8 @@ import * as React from 'react';
 import { ChevronDown, FileArchive, FolderOpen, Lock, ShieldCheck, Sparkles, Upload, WifiOff, Moon, Sun } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useApp } from '../../app/store';
-import { APP_NAME, APP_TAGLINE } from '../../app/brand';
+import { APP_NAME, APP_TAGLINE, REPO_LABEL, REPO_URL } from '../../app/brand';
+import { GitHubIcon } from '../../components/GitHubIcon';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { Logo } from '../../components/Logo';
@@ -57,9 +58,17 @@ export function Landing() {
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo className="h-8 w-auto" />
-        <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={() => setSettings({ theme: isDark ? 'light' : 'dark' })}>
-          {isDark ? <Sun /> : <Moon />}
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" asChild>
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label={`Open source: view the code on GitHub (${REPO_LABEL})`}>
+              <GitHubIcon className="size-4" />
+              <span className="hidden sm:inline">Open source</span>
+            </a>
+          </Button>
+          <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={() => setSettings({ theme: isDark ? 'light' : 'dark' })}>
+            {isDark ? <Sun /> : <Moon />}
+          </Button>
+        </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-5 pb-20">
@@ -188,7 +197,14 @@ export function Landing() {
           <div className="space-y-3">
             <h2 className="mb-2 font-display text-2xl font-semibold tracking-tight">FAQ</h2>
             <Disclosure title="Is this an official Instagram tool?">
-              No. {APP_NAME} is an independent, open tool and is not affiliated with, endorsed by, or connected to Instagram or Meta.
+              No. {APP_NAME} is an independent, open-source tool and is not affiliated with, endorsed by, or connected to Instagram or Meta.
+            </Disclosure>
+            <Disclosure title="Can I check the code?">
+              Yes. {APP_NAME} is open source: the full source code is on GitHub at{' '}
+              <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-2">
+                {REPO_LABEL}
+              </a>
+              . You can read it, build it yourself, or report a problem there.
             </Disclosure>
             <Disclosure title="I downloaded the HTML format. Does it work?">
               Partly — we can read your followers and following, but everything else needs the JSON format. Request a new export with Format: JSON.
@@ -207,8 +223,15 @@ export function Landing() {
             </Disclosure>
           </div>
         </section>
-        <footer className="mt-16 text-center text-xs text-muted-foreground">
-          {APP_NAME} is not affiliated with Instagram or Meta. Instagram is a trademark of Meta Platforms, Inc.
+        <footer className="mt-16 space-y-2 text-center text-xs text-muted-foreground">
+          <p>
+            {APP_NAME} is open source under the MIT license.{' '}
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2">
+              <GitHubIcon className="size-3.5" />
+              {REPO_LABEL}
+            </a>
+          </p>
+          <p>{APP_NAME} is not affiliated with Instagram or Meta. Instagram is a trademark of Meta Platforms, Inc.</p>
         </footer>
       </main>
     </div>

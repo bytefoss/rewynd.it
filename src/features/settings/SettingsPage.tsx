@@ -2,7 +2,8 @@ import * as React from 'react';
 import { Link } from 'react-router';
 import { FileArchive, Monitor, Moon, Settings, ShieldCheck, Sun, Trash2 } from 'lucide-react';
 import { useApp, useTimeZone } from '../../app/store';
-import { APP_NAME } from '../../app/brand';
+import { APP_NAME, REPO_LABEL, REPO_URL } from '../../app/brand';
+import { GitHubIcon } from '../../components/GitHubIcon';
 import { browserTimeZone } from '../../lib/insights/time';
 import { PageHeader, Section } from '../../components/common';
 import { Button, Dialog, DialogContent, NativeSelect, Switch } from '../../components/ui';
@@ -132,6 +133,16 @@ export default function SettingsPage() {
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
             {APP_NAME} runs entirely in your browser. There's no backend, no analytics, no error tracking and no third-party requests. A strict
             Content-Security-Policy enforces this.
+          </p>
+          <p className="flex items-start gap-2">
+            <GitHubIcon className="mt-0.5 size-4 shrink-0 text-foreground" />
+            <span>
+              <strong className="text-foreground">Open source (MIT license).</strong> Read the code, build it yourself or report a problem at{' '}
+              <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-2">
+                github.com/{REPO_LABEL}
+              </a>
+              .
+            </span>
           </p>
           <p>
             <strong className="text-foreground">Not affiliated with Instagram or Meta.</strong> Instagram is a trademark of Meta Platforms, Inc. This is an
