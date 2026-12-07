@@ -1,0 +1,16 @@
+node_modules
+dist
+dev-dist
+*.zip
+*.local
+coverage
+playwright-report
+test-results
+# Extracted Instagram exports must never be committed
+instagram-*/
+**/your_instagram_activity/
+**/connections/followers_and_following/
+e2e/fixtures/*.zip
+
+# Local tooling
+.claude/
