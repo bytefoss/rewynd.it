@@ -52,7 +52,7 @@ test('Wrapped exports a PNG and a ZIP of all slides', async ({ page }) => {
   await page.evaluate(() => (location.hash = '#/wrapped'));
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 60_000 }),
-    page.getByRole('button', { name: /^png$/i }).first().click(),
+    page.getByRole('button', { name: /save slide 1 as png/i }).first().click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^wrapped-2026-.*\.png$/);
 
@@ -96,4 +96,14 @@ test('landing theme toggle flips on every click', async ({ page }) => {
     await expect.poll(isDark).toBe(!prev);
     prev = !prev;
   }
+});
+
+test('dashboard does not scroll the page past the app shell', async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 864 });
+  await page.goto('./');
+  await page.locator('input[type=file][accept*="zip"]').setInputFiles(FIXTURE);
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Followers 200' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#main figure').first()).toBeVisible();
+  const [scroll, viewport] = await page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight]);
+  expect(scroll).toBeLessThanOrEqual(viewport);
 });

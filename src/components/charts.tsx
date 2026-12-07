@@ -32,19 +32,25 @@ function ChartTooltip({ active, payload, label, labelFormatter }: { active?: boo
   );
 }
 
-/** Screen-reader table alternative for every chart. */
+/**
+ * Screen-reader table alternative for every chart.
+ * `sr-only` goes on a wrapper div: a <table> ignores the 1px box and would stretch the page,
+ * leaving a blank area to scroll into below the app.
+ */
 function SrTable({ caption, rows }: { caption: string; rows: [string, ...(string | number)[]][] }) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r[0]}>
-            {r.map((c, i) => (i === 0 ? <th key={i}>{c}</th> : <td key={i}>{c}</td>))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r[0]}>
+              {r.map((c, i) => (i === 0 ? <th key={i}>{c}</th> : <td key={i}>{c}</td>))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
