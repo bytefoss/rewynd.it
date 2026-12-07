@@ -85,3 +85,15 @@ test('works offline once installed (PWA)', async ({ page, context }) => {
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Followers 200' })).toBeVisible({ timeout: 60_000 });
   await context.setOffline(false);
 });
+
+test('landing theme toggle flips on every click', async ({ page }) => {
+  await page.goto('./');
+  const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
+  const toggle = page.getByRole('button', { name: 'Toggle theme' });
+  let prev = await isDark();
+  for (let k = 0; k < 4; k++) {
+    await toggle.click();
+    await expect.poll(isDark).toBe(!prev);
+    prev = !prev;
+  }
+});

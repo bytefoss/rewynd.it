@@ -5,6 +5,7 @@ import { useApp } from '../../app/store';
 import { APP_NAME, APP_TAGLINE } from '../../app/brand';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { useMediaQuery } from '../../lib/useMediaQuery';
 import { ImportProgress } from '../import/ImportProgress';
 
 function Disclosure({ title, children, defaultOpen }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
@@ -45,7 +46,9 @@ export function Landing() {
     await importFiles([file], { demo: true });
   };
 
-  const isDark = document.documentElement.classList.contains('dark');
+  // Derive from state, not the DOM: the <html> class is only updated in an effect after this render.
+  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
+  const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
 
   if (status === 'importing') return <ImportProgress />;
 
@@ -61,7 +64,7 @@ export function Landing() {
           <span className="font-display text-lg font-semibold tracking-tight">{APP_NAME}</span>
         </div>
         <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={() => setSettings({ theme: isDark ? 'light' : 'dark' })}>
-          {isDark || theme === 'dark' ? <Sun /> : <Moon />}
+          {isDark ? <Sun /> : <Moon />}
         </Button>
       </header>
 
