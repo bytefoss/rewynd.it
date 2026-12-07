@@ -15,14 +15,36 @@ import { captureAll, captureSlide, slideFileName } from './export/capture';
 import { shareOrDownload, zipBlobs } from './export/share';
 import { canEncodeMp4, encodeVideo } from './export/video';
 
+/** Scale factor that fits a full-size slide into the element's current width. */
+function useFitScale<T extends HTMLElement>() {
+  const ref = React.useRef<T>(null);
+  const [scale, setScale] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setScale(el.clientWidth / SLIDE_W);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, scale] as const;
+}
+
 function Thumb({ slide, anonymize, onClick, index }: { slide: SlideSpec; anonymize: boolean; onClick: () => void; index: number }) {
-  const s = 0.32;
+  const [ref, s] = useFitScale<HTMLButtonElement>();
   return (
-    <button onClick={onClick} className="group relative overflow-hidden rounded-2xl ring-1 ring-border transition-transform hover:-translate-y-0.5 cursor-pointer" style={{ width: SLIDE_W * s, height: SLIDE_H * s }} aria-label={`Play from slide ${index + 1}: ${slide.title}`}>
-      <div style={{ transform: `scale(${s})`, transformOrigin: 'top left', width: SLIDE_W, height: SLIDE_H }} aria-hidden>
+    <button
+      ref={ref}
+      onClick={onClick}
+      className="group relative block w-full overflow-hidden rounded-2xl ring-1 ring-border transition-transform hover:-translate-y-0.5 cursor-pointer"
+      style={{ aspectRatio: `${SLIDE_W} / ${SLIDE_H}` }}
+      aria-label={`Play from slide ${index + 1}: ${slide.title}`}
+    >
+      <div style={{ transform: `scale(${s})`, transformOrigin: 'top left', width: SLIDE_W, height: SLIDE_H, visibility: s ? 'visible' : 'hidden' }} aria-hidden>
         <SlideCtx.Provider value={{ isStatic: true, anonymize }}>{slide.render()}</SlideCtx.Provider>
       </div>
-      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-2 pb-1.5 pt-6 text-left text-[11px] font-medium text-white">
+      <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/60 to-transparent px-2 pb-1.5 pt-6 text-left text-[11px] font-medium text-white">
         {index + 1}. {slide.title}
       </span>
     </button>
@@ -138,29 +160,25 @@ export default function WrappedPage() {
           </div>
         </div>
       </Section>
-      <Section
-        title={`${slides.length} slides`}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => void downloadZip()} disabled={!!job}>
-              <Download /> All slides (ZIP)
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => void makeVideo()} disabled={!!job}>
-              <Film /> Video ({canEncodeMp4() ? 'MP4' : 'WebM'})
-            </Button>
-          </div>
-        }
-      >
+      <Section title={`${slides.length} slides`} description="Tap a slide to play from there, or save it on its own.">
+        <div className="mb-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => void downloadZip()} disabled={!!job}>
+            <Download /> All slides (ZIP)
+          </Button>
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => void makeVideo()} disabled={!!job}>
+            <Film /> Video ({canEncodeMp4() ? 'MP4' : 'WebM'})
+          </Button>
+        </div>
         {msg ? (
           <p role="status" className="mb-4 rounded-xl bg-accent-soft px-4 py-2.5 text-sm text-accent-soft-foreground">
             {msg}
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6">
           {slides.map((s, i) => (
-            <div key={s.id} className="flex flex-col items-center gap-2">
+            <div key={s.id} className="flex min-w-0 flex-col gap-1.5">
               <Thumb slide={s} anonymize={anonymize} onClick={() => setPlaying(i)} index={i} />
-              <Button variant="ghost" size="sm" onClick={() => void shareSlide(i)} disabled={!!job}>
+              <Button variant="ghost" size="sm" className="w-full" onClick={() => void shareSlide(i)} disabled={!!job} aria-label={`Save slide ${i + 1} as PNG`}>
                 {typeof navigator !== 'undefined' && 'share' in navigator ? <Share2 /> : <ImageIcon />} PNG
               </Button>
             </div>
