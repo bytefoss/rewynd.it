@@ -81,7 +81,7 @@ Never commit a real export or anything from one: names, usernames, messages, num
 in code, fixtures, tests, screenshots, comments or commits. `.gitignore` excludes `*.zip` and extracted
 export folders. All tests use the seeded generator in `src/lib/demo/makeFixture.ts`.
 
-A pre-commit and pre-push hook (`.githooks/`, enabled by `npm install`) and the first CI step run
+A pre-commit and pre-push hook (`.githooks/`, enabled by `npm install`) runs
 `scripts/check-no-export-data.sh`. It blocks ZIPs, export folders, media files, files over 1 MB and raw export
 JSON. Run it any time with `npm run check:data`.
 
@@ -110,16 +110,11 @@ src/
 
 ## Deploying
 
-`.github/workflows/deploy.yml` lints, tests, builds and publishes `dist/` to Cloudflare Pages with Wrangler
-on every push to `main`. The app uses a hash router and a relative base, so it works at any domain or sub-path.
+Cloudflare Pages is connected to this repository and builds every push to `main`
+(build command `npm run build`, output directory `dist`). The app uses a hash router and a relative base,
+so it works at any domain or sub-path.
 
-One-time setup:
-
-1. In Cloudflare, create an API token with the **Account → Cloudflare Pages → Edit** permission.
-2. In the GitHub repo, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
-   (the account ID is on the Workers & Pages overview page).
-3. Optionally set the repository variable `CLOUDFLARE_PROJECT_NAME` (default `rewynd`).
-   The workflow creates the project on its first run if it does not exist.
+There is no CI in GitHub, so run `npm run lint`, `npm test` and `npm run test:e2e` before pushing.
 
 ## License
 
