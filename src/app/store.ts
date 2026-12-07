@@ -7,7 +7,32 @@ import { browserTimeZone, type RangeSetting } from '../lib/insights/time';
 import { clearMediaCache } from '../features/import/mediaCache';
 import { Comlink, getWorker, terminateWorker } from '../features/import/workerClient';
 
-const IDB_KEY = 'hindsight:dataset:v1';
+const IDB_KEY = 'rewynd:dataset:v1';
+const SETTINGS_KEY = 'rewynd:settings';
+/** Keys from before the rename to rewynd.it, moved over once so nobody loses saved data. */
+const LEGACY_IDB_KEY = 'hindsight:dataset:v1';
+const LEGACY_SETTINGS_KEY = 'hindsight:settings';
+
+try {
+  const old = localStorage.getItem(LEGACY_SETTINGS_KEY);
+  if (old != null) {
+    if (localStorage.getItem(SETTINGS_KEY) == null) localStorage.setItem(SETTINGS_KEY, old);
+    localStorage.removeItem(LEGACY_SETTINGS_KEY);
+  }
+} catch {
+  /* storage unavailable */
+}
+
+async function loadSavedDataset() {
+  const data = await get(IDB_KEY);
+  if (data !== undefined) return data;
+  const legacy = await get(LEGACY_IDB_KEY);
+  if (legacy !== undefined) {
+    await set(IDB_KEY, legacy);
+    await del(LEGACY_IDB_KEY);
+  }
+  return legacy;
+}
 
 export type Theme = 'light' | 'dark' | 'system';
 
@@ -97,7 +122,7 @@ export const useApp = create<AppState>()(
         if (!getState().remember || getState().data) return;
         setState({ status: 'restoring' });
         try {
-          const data = (await get(IDB_KEY)) as ExportData | undefined;
+          const data = (await loadSavedDataset()) as ExportData | undefined;
           if (data?.schemaVersion === 1) setState({ data, status: 'ready', mediaAvailable: false });
           else setState({ status: 'idle' });
         } catch {
@@ -114,6 +139,7 @@ export const useApp = create<AppState>()(
         }
         terminateWorker();
         await del(IDB_KEY).catch(() => undefined);
+        await del(LEGACY_IDB_KEY).catch(() => undefined);
         setState({ data: null, status: 'idle', progress: null, error: null, mediaAvailable: false, isDemo: false, remember: false });
       },
 
@@ -121,11 +147,11 @@ export const useApp = create<AppState>()(
         setState({ remember: v });
         const { data, isDemo } = getState();
         if (v && data && !isDemo) await set(IDB_KEY, data);
-        if (!v) await del(IDB_KEY).catch(() => undefined);
+        if (!v) await Promise.all([del(IDB_KEY), del(LEGACY_IDB_KEY)]).catch(() => undefined);
       },
     }),
     {
-      name: 'hindsight:settings',
+      name: SETTINGS_KEY,
       // Only settings are persisted to localStorage, never the dataset.
       partialize: (s) => ({
         theme: s.theme,

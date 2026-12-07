@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # Override with a repository variable CLOUDFLARE_PROJECT_NAME if the project is named differently.
-  PROJECT_NAME: ${{ vars.CLOUDFLARE_PROJECT_NAME || 'instagram-dashboard' }}
+  PROJECT_NAME: ${{ vars.CLOUDFLARE_PROJECT_NAME || 'rewynd' }}
 
 jobs:
   deploy:

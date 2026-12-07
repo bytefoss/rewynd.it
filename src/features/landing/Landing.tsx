@@ -5,6 +5,7 @@ import { useApp } from '../../app/store';
 import { APP_NAME, APP_TAGLINE } from '../../app/brand';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { Logo } from '../../components/Logo';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { ImportProgress } from '../import/ImportProgress';
 
@@ -55,14 +56,7 @@ export function Landing() {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
-        <div className="flex items-center gap-2.5">
-          <svg viewBox="0 0 64 64" className="size-8" aria-hidden>
-            <rect width="64" height="64" rx="16" fill="var(--accent)" />
-            <path d="M20 18v28M44 18v28M20 32h24" stroke="var(--accent-foreground)" strokeWidth="6" strokeLinecap="round" />
-            <circle cx="44" cy="18" r="5" fill="var(--highlight)" />
-          </svg>
-          <span className="font-display text-lg font-semibold tracking-tight">{APP_NAME}</span>
-        </div>
+        <Logo className="h-8 w-auto" />
         <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={() => setSettings({ theme: isDark ? 'light' : 'dark' })}>
           {isDark ? <Sun /> : <Moon />}
         </Button>

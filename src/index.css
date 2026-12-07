@@ -172,3 +172,19 @@
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
+
+/* rewynd.it logo colours (see src/components/Logo.tsx), mapped to the theme tokens. */
+:root {
+  --rw-tile: var(--foreground);
+  --rw-arc: oklch(1 0 0);
+  --rw-dot: oklch(0.74 0.11 185);   /* dark-theme accent: reads on the near-black tile */
+  --rw-text: var(--foreground);
+  --rw-dot-text: var(--accent);
+}
+.dark {
+  --rw-tile: var(--accent);
+  --rw-arc: var(--accent-foreground);
+  --rw-dot: var(--foreground);
+  --rw-text: var(--foreground);
+  --rw-dot-text: var(--accent);
+}

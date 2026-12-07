@@ -31,8 +31,8 @@ export function currentSearch(): string {
   // Keep a dev override for the rest of the session so navigating away doesn't hide Wrapped.
   const v = new URLSearchParams(q).get('wrapped');
   try {
-    if (v) sessionStorage.setItem('hindsight:wrapped', v);
-    const saved = sessionStorage.getItem('hindsight:wrapped');
+    if (v) sessionStorage.setItem('rewynd:wrapped', v);
+    const saved = sessionStorage.getItem('rewynd:wrapped');
     if (!v && saved) return `?wrapped=${saved}`;
   } catch {
     /* storage unavailable */

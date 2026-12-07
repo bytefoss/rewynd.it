@@ -5,7 +5,7 @@ import { ChevronsLeft, ChevronsRight, Menu, Moon, Search, ShieldCheck, Sun, Moni
 import { useApp } from './store';
 import { NAV, hasCap } from './nav';
 import { useData, useFollowSets, useWrappedWindow } from './hooks';
-import { APP_NAME } from './brand';
+import { Logo } from '../components/Logo';
 import { cn, compact } from '../lib/cn';
 import {
   Badge,
@@ -104,17 +104,8 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
   );
 }
 
-function Logo({ collapsed }: { collapsed?: boolean }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <svg viewBox="0 0 64 64" className="size-8 shrink-0" aria-hidden>
-        <rect width="64" height="64" rx="16" fill="var(--accent)" />
-        <path d="M20 18v28M44 18v28M20 32h24" stroke="var(--accent-foreground)" strokeWidth="6" strokeLinecap="round" />
-        <circle cx="44" cy="18" r="5" fill="var(--highlight)" />
-      </svg>
-      {!collapsed ? <span className="font-display text-lg font-semibold tracking-tight">{APP_NAME}</span> : null}
-    </div>
-  );
+function BrandLogo({ collapsed }: { collapsed?: boolean }) {
+  return collapsed ? <Logo variant="mark" className="size-8 shrink-0" /> : <Logo className="h-8 w-auto shrink-0" />;
 }
 
 function ThemeMenu() {
@@ -180,7 +171,7 @@ export function Layout() {
       {/* Desktop / tablet sidebar: icons-only below lg or when collapsed */}
       <aside className={cn('hidden shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200 md:flex', narrow ? 'w-[68px]' : 'w-64')}>
         <div className={cn('flex h-16 items-center px-4', narrow && 'justify-center px-0')}>
-          <Logo collapsed={narrow} />
+          <BrandLogo collapsed={narrow} />
         </div>
         <SidebarNav collapsed={narrow} />
         {isLg ? (
@@ -209,7 +200,7 @@ export function Layout() {
             </RDialog.Trigger>
             <SheetContent title="Navigation">
               <div className="flex h-16 items-center px-4">
-                <Logo />
+                <BrandLogo />
               </div>
               <SidebarNav collapsed={false} onNavigate={() => setMobileOpen(false)} />
             </SheetContent>

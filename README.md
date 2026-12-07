@@ -1,4 +1,9 @@
-# Hindsight
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="src/assets/brand/rewynd-logo-dark.svg">
+    <img src="src/assets/brand/rewynd-logo-light.svg" alt="rewynd.it" height="56">
+  </picture>
+</h1>
 
 A private explorer for your Instagram data export. Drop in the ZIP from
 **Accounts Center → Your information and permissions → Download your information**
@@ -33,7 +38,7 @@ the app's own files and `blob:` URLs. Or install the app, turn Wi-Fi off and use
 
 1. Instagram → Settings → Accounts Center → Your information and permissions → Download your information.
 2. Choose **Download to device**, **All time**, format **JSON** (HTML works with limited features), media quality as you like.
-3. When the ZIP(s) arrive, open Hindsight and drop all parts at once. Multi-part exports are merged.
+3. When the ZIP(s) arrive, open rewynd.it and drop all parts at once. Multi-part exports are merged.
 
 ## Features
 
@@ -113,5 +118,5 @@ One-time setup:
 1. In Cloudflare, create an API token with the **Account → Cloudflare Pages → Edit** permission.
 2. In the GitHub repo, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
    (the account ID is on the Workers & Pages overview page).
-3. Optionally set the repository variable `CLOUDFLARE_PROJECT_NAME` (default `instagram-dashboard`).
+3. Optionally set the repository variable `CLOUDFLARE_PROJECT_NAME` (default `rewynd`).
    The workflow creates the project on its first run if it does not exist.
