@@ -45,10 +45,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Hindsight — private Instagram export explorer',
-        short_name: 'Hindsight',
+        name: 'rewynd.it — private Instagram export explorer',
+        short_name: 'rewynd.it',
         description: 'Explore your Instagram data export privately, entirely on your device.',
         theme_color: '#0f1115',
         background_color: '#0f1115',
