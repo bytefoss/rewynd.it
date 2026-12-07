@@ -105,5 +105,13 @@ src/
 
 ## Deploying
 
-`.github/workflows/deploy.yml` lints, tests, builds and publishes `dist/` to GitHub Pages on every push to `main`.
-The app uses a hash router and a relative base, so it works under any sub-path.
+`.github/workflows/deploy.yml` lints, tests, builds and publishes `dist/` to Cloudflare Pages with Wrangler
+on every push to `main`. The app uses a hash router and a relative base, so it works at any domain or sub-path.
+
+One-time setup:
+
+1. In Cloudflare, create an API token with the **Account → Cloudflare Pages → Edit** permission.
+2. In the GitHub repo, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+   (the account ID is on the Workers & Pages overview page).
+3. Optionally set the repository variable `CLOUDFLARE_PROJECT_NAME` (default `instagram-dashboard`).
+   The workflow creates the project on its first run if it does not exist.
