@@ -77,7 +77,6 @@ export function MonthChart({
 }) {
   const colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'];
   if (!data.length) return <p className="py-10 text-center text-sm text-muted-foreground">No dated items in this range.</p>;
-  const tickGap = data.length > 24 ? Math.ceil(data.length / 12) - 1 : 0;
   const peak = series.length === 1 ? data.reduce((b, x) => (Number(x[series[0].key]) > Number(b[series[0].key]) ? x : b), data[0]) : null;
   return (
     <figure>
@@ -86,7 +85,7 @@ export function MonthChart({
           {type === 'bar' ? (
             <BarChart data={data} margin={{ top: 6, right: 4, left: -18, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
-              <XAxis dataKey="month" tickFormatter={monthLabel} interval={tickGap} {...axis} />
+              <XAxis dataKey="month" tickFormatter={monthLabel} interval="preserveStartEnd" minTickGap={12} {...axis} />
               <YAxis allowDecimals={false} width={44} {...axis} />
               <RTooltip cursor={{ fill: 'var(--muted)' }} content={<ChartTooltip labelFormatter={monthLabel} />} />
               {series.length > 1 ? <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} /> : null}
@@ -105,7 +104,7 @@ export function MonthChart({
                 ))}
               </defs>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
-              <XAxis dataKey="month" tickFormatter={monthLabel} interval={tickGap} {...axis} />
+              <XAxis dataKey="month" tickFormatter={monthLabel} interval="preserveStartEnd" minTickGap={12} {...axis} />
               <YAxis allowDecimals={false} width={44} {...axis} />
               <RTooltip content={<ChartTooltip labelFormatter={monthLabel} />} />
               {series.length > 1 ? <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} /> : null}
