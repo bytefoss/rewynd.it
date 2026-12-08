@@ -2,12 +2,12 @@
 /**
  * Encodes the Wrapped slideshow to MP4 (H.264) off the main thread with WebCodecs + mp4-muxer.
  *
- * Memory stays bounded so it also runs on phones: slides arrive as PNG blobs and only the
+ * Memory stays bounded so it also runs on phones: slides arrive as PNG layers and only the
  * current and next one are decoded, and drawing pauses until the encoder has caught up
  * (each queued 1080×1920 frame holds ~8 MB).
  */
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
-import { FPS, SlideCache, VIDEO_H, VIDEO_W, drawFrame, slideAt, totalFrames } from '../features/wrapped/export/frames';
+import { FPS, SlideCache, VIDEO_H, VIDEO_W, drawFrame, slideAt, totalFrames, type SlideLayers } from '../features/wrapped/export/frames';
 
 const CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.42003e', 'avc1.420034'];
 const MAX_QUEUE = 2;
@@ -24,7 +24,7 @@ const dequeued = (encoder: VideoEncoder) =>
     encoder.addEventListener('dequeue', done);
   });
 
-self.onmessage = async (e: MessageEvent<{ slides: Blob[] }>) => {
+self.onmessage = async (e: MessageEvent<{ slides: SlideLayers[] }>) => {
   const slides = new SlideCache(e.data.slides);
   try {
     let codec: string | null = null;

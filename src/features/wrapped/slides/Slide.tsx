@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { animate, motion, useReducedMotion } from 'framer-motion';
 import { APP_NAME } from '../../../app/brand';
+import { REVEAL_RISE, REVEAL_SECONDS } from '../export/frames';
 
 /** Logical slide size. Captured at 2× for 1080 × 1920 PNG/video frames. */
 export const SLIDE_W = 540;
@@ -115,12 +116,13 @@ export function Reveal({ children, delay = 0, className, style }: { children: Re
   const reduce = useReducedMotion();
   if (isStatic || reduce)
     return (
-      <div className={className} style={style}>
+      // data-reveal lets the video export replay this entrance (see export/frames.ts).
+      <div className={className} style={style} data-reveal={delay}>
         {children}
       </div>
     );
   return (
-    <motion.div className={className} style={style} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay, ease: [0.2, 0.8, 0.2, 1] }}>
+    <motion.div className={className} style={style} initial={{ opacity: 0, y: REVEAL_RISE }} animate={{ opacity: 1, y: 0 }} transition={{ duration: REVEAL_SECONDS, delay, ease: [0.2, 0.8, 0.2, 1] }}>
       {children}
     </motion.div>
   );

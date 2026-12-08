@@ -1,4 +1,4 @@
-import { FPS, SlideCache, VIDEO_H, VIDEO_W, drawFrame, slideAt, totalFrames } from './frames';
+import { FPS, SlideCache, VIDEO_H, VIDEO_W, drawFrame, slideAt, totalFrames, type SlideLayers } from './frames';
 
 export interface VideoResult {
   blob: Blob;
@@ -8,22 +8,22 @@ export interface VideoResult {
 export const canEncodeMp4 = () => typeof VideoEncoder !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
 
 /**
- * Encodes slide PNGs into a video. MP4 via WebCodecs in a worker; WebM via MediaRecorder as a fallback.
+ * Encodes captured slides into a video. MP4 via WebCodecs in a worker; WebM via MediaRecorder as a fallback.
  * Slides stay compressed until they are drawn, so memory does not grow with the number of slides.
  */
-export async function encodeVideo(pngs: Blob[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
+export async function encodeVideo(captured: SlideLayers[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
   if (canEncodeMp4()) {
     try {
-      return await encodeMp4(pngs, onProgress, signal);
+      return await encodeMp4(captured, onProgress, signal);
     } catch (e) {
       if ((e as DOMException).name === 'AbortError') throw e;
       console.warn('MP4 encoding failed, falling back to WebM', e);
     }
   }
-  return encodeWebm(pngs, onProgress, signal);
+  return encodeWebm(captured, onProgress, signal);
 }
 
-function encodeMp4(pngs: Blob[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
+function encodeMp4(captured: SlideLayers[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
   return new Promise((resolve, reject) => {
     const w = new Worker(new URL('../../../workers/video.worker.ts', import.meta.url), { type: 'module', name: 'video' });
     const abort = () => {
@@ -47,13 +47,13 @@ function encodeMp4(pngs: Blob[], onProgress: (p: number) => void, signal: AbortS
       w.terminate();
       reject(new Error(e.message));
     };
-    w.postMessage({ slides: pngs });
+    w.postMessage({ slides: captured });
   });
 }
 
 /** Real-time fallback: draws frames onto a canvas and records its stream. */
-async function encodeWebm(pngs: Blob[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
-  const slides = new SlideCache(pngs);
+async function encodeWebm(captured: SlideLayers[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
+  const slides = new SlideCache(captured);
   await Promise.all([slides.load(0), slides.load(1)]);
   return new Promise((resolve, reject) => {
     if (typeof MediaRecorder === 'undefined') {

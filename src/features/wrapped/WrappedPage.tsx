@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Link } from 'react-router';
-import { Download, Film, Gift, Image as ImageIcon, Play, Share2, Smartphone, Loader2, X } from 'lucide-react';
+import { Download, Film, Sparkles, Gift, Image as ImageIcon, Play, Share2, Smartphone, Loader2, X } from 'lucide-react';
 import { useData, useWrappedWindow } from '../../app/hooks';
 import { useApp, useTimeZone } from '../../app/store';
 import { availableYears } from '../../lib/insights/activity';
@@ -11,7 +11,7 @@ import { Button, Dialog, DialogContent, NativeSelect, Switch } from '../../compo
 import { buildSlides, type SlideSpec } from './slides/specs';
 import { SLIDE_H, SLIDE_W, SlideCtx } from './slides/Slide';
 import { WrappedPlayer } from './WrappedPlayer';
-import { captureAll, captureSlide, slideFileName } from './export/capture';
+import { captureAll, captureAllLayers, captureSlide, slideFileName } from './export/capture';
 import { shareOrDownload, zipBlobs } from './export/share';
 import { canEncodeMp4, encodeVideo } from './export/video';
 
@@ -109,11 +109,11 @@ export default function WrappedPage() {
       downloadBlob(zip, `wrapped-${year}.zip`);
     });
 
-  const makeVideo = () =>
+  const makeVideo = (animated: boolean) =>
     run('Rendering slides…', async (signal, progress) => {
-      const pngs = await captureAll(slides, anonymize, (i, n) => progress((i / n) * 0.3), signal);
+      const layers = await captureAllLayers(slides, anonymize, animated, (i, n) => progress((i / n) * 0.3), signal);
       setJob((j) => (j ? { ...j, label: canEncodeMp4() ? 'Encoding MP4…' : 'Recording video (real time)…' } : j));
-      const res = await encodeVideo(pngs, (p) => progress(0.3 + p * 0.7), signal);
+      const res = await encodeVideo(layers, (p) => progress(0.3 + p * 0.7), signal);
       const name = `wrapped-${year}.${res.ext}`;
       const how = await shareOrDownload(res.blob, name, `My ${year} Wrapped`);
       if (how === 'downloaded') setMsg(`Video saved as ${name}.`);
@@ -165,8 +165,11 @@ export default function WrappedPage() {
           <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => void downloadZip()} disabled={!!job}>
             <Download /> All slides (ZIP)
           </Button>
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => void makeVideo()} disabled={!!job}>
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => void makeVideo(false)} disabled={!!job}>
             <Film /> Video ({canEncodeMp4() ? 'MP4' : 'WebM'})
+          </Button>
+          <Button variant="outline" size="sm" className="col-span-2 w-full sm:w-auto" onClick={() => void makeVideo(true)} disabled={!!job} title="Replays each slide's entrance animation. Takes about twice as long.">
+            <Sparkles /> Animated video ({canEncodeMp4() ? 'MP4' : 'WebM'})
           </Button>
         </div>
         {msg ? (
