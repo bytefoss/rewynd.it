@@ -1,5 +1,5 @@
 /**
- * Renders public/icon-maskable-512.png from the rewynd.it mark.
+ * Renders public/icon-maskable-512.png from the rewynd.it mark, and public/favicon.ico from favicon-32.png.
  *
  * The other icons (favicon.svg, favicon-32.png, apple-touch-icon.png, icon-192.png, icon-512.png)
  * come ready-made from the logo package. Maskable icons need the tile colour to run edge to edge
@@ -8,7 +8,7 @@
  *
  *   npx tsx scripts/make-icons.ts
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const SIZE = 512;
@@ -32,3 +32,18 @@ try {
   await browser.close();
 }
 console.log('public/icon-maskable-512.png written');
+
+// favicon.ico for crawlers and tools that request /favicon.ico directly: an ICO wrapping the 32×32 PNG.
+const png = readFileSync('public/favicon-32.png');
+const ico = Buffer.alloc(22);
+ico.writeUInt16LE(0, 0); // reserved
+ico.writeUInt16LE(1, 2); // type: icon
+ico.writeUInt16LE(1, 4); // one image
+ico.writeUInt8(32, 6); // width
+ico.writeUInt8(32, 7); // height
+ico.writeUInt16LE(1, 10); // colour planes
+ico.writeUInt16LE(32, 12); // bits per pixel
+ico.writeUInt32LE(png.length, 14); // image size
+ico.writeUInt32LE(22, 18); // image offset
+writeFileSync('public/favicon.ico', Buffer.concat([ico, png]));
+console.log('public/favicon.ico written');

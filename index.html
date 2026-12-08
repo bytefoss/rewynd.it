@@ -5,13 +5,66 @@
     <!--CSP-->
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Explore your Instagram data export privately. Everything is processed on your device; nothing is uploaded." />
+    <title>rewynd.it — explore your Instagram export privately</title>
+    <meta name="description" content="Explore your Instagram data export privately. Followers, top chats, activity and a shareable Wrapped, processed entirely on your device. Nothing is uploaded." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://rewynd.it/" />
+
+    <!-- Theme and app -->
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
+    <meta name="application-name" content="rewynd.it" />
+    <meta name="apple-mobile-web-app-title" content="rewynd.it" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Icons (the web app manifest link is injected by vite-plugin-pwa) -->
+    <link rel="icon" href="./favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <title>rewynd.it</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+
+    <!-- Link previews: Open Graph (Facebook, WhatsApp, LinkedIn, Slack, Discord, iMessage) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="rewynd.it" />
+    <meta property="og:title" content="rewynd.it — see what your Instagram export really says" />
+    <meta property="og:description" content="Followers, top chats, activity and a shareable Wrapped, explored entirely in your browser. Nothing is uploaded." />
+    <meta property="og:url" content="https://rewynd.it/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://rewynd.it/og-image.png" />
+    <meta property="og:image:secure_url" content="https://rewynd.it/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="rewynd.it logo with the headline: See what your Instagram export really says." />
+
+    <!-- Link previews: X / Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="rewynd.it — see what your Instagram export really says" />
+    <meta name="twitter:description" content="Followers, top chats, activity and a shareable Wrapped, explored entirely in your browser. Nothing is uploaded." />
+    <meta name="twitter:image" content="https://rewynd.it/og-image.png" />
+    <meta name="twitter:image:alt" content="rewynd.it logo with the headline: See what your Instagram export really says." />
+
+    <!-- Structured data for search engines (data only, never executed) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "rewynd.it",
+        "url": "https://rewynd.it/",
+        "description": "Explore your Instagram data export privately. Everything is processed on your device; nothing is uploaded.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any (web browser)",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "license": "https://opensource.org/licenses/MIT",
+        "sameAs": ["https://github.com/bytefoss/rewynd.it"],
+        "image": "https://rewynd.it/og-image.png"
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
