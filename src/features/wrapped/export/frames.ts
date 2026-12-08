@@ -23,22 +23,73 @@ function drawZoomed(ctx: Ctx, img: ImageBitmap, progress: number, alpha = 1, dx 
   ctx.globalAlpha = 1;
 }
 
-/** Draws frame `f` (0-based) of the whole sequence. */
-export function drawFrame(ctx: Ctx, slides: ImageBitmap[], f: number) {
+/** Index of the slide frame `f` belongs to. */
+export const slideAt = (f: number, count: number) => Math.min(count - 1, Math.floor(f / (SLIDE_SECONDS * FPS)));
+
+/**
+ * Decodes slide PNGs on demand so only the current and next slide are held as bitmaps.
+ * A decoded 1080×1920 slide is ~8 MB; decoding all of them up front crashed phone tabs.
+ */
+export class SlideCache {
+  private bitmaps = new Map<number, ImageBitmap>();
+  private pending = new Map<number, Promise<ImageBitmap>>();
+  private closed = false;
+  constructor(private readonly blobs: Blob[]) {}
+
+  get count() {
+    return this.blobs.length;
+  }
+
+  get(i: number): ImageBitmap | undefined {
+    return this.bitmaps.get(i);
+  }
+
+  async load(i: number): Promise<void> {
+    if (this.closed || i < 0 || i >= this.blobs.length || this.bitmaps.has(i)) return;
+    let p = this.pending.get(i);
+    if (!p) {
+      p = createImageBitmap(this.blobs[i]);
+      this.pending.set(i, p);
+    }
+    const bmp = await p;
+    this.pending.delete(i);
+    if (this.closed) bmp.close();
+    else this.bitmaps.set(i, bmp);
+  }
+
+  /** Frees every decoded slide outside [from, to]. */
+  keep(from: number, to: number) {
+    for (const [i, bmp] of this.bitmaps)
+      if (i < from || i > to) {
+        bmp.close();
+        this.bitmaps.delete(i);
+      }
+  }
+
+  close() {
+    this.closed = true;
+    this.keep(1, 0);
+  }
+}
+
+/** Draws frame `f` (0-based) of the whole sequence. Slides not decoded yet are skipped. */
+export function drawFrame(ctx: Ctx, slides: Pick<SlideCache, 'count' | 'get'>, f: number) {
   const perSlide = SLIDE_SECONDS * FPS;
-  const i = Math.min(slides.length - 1, Math.floor(f / perSlide));
+  const i = slideAt(f, slides.count);
   const local = (f - i * perSlide) / perSlide; // 0..1 within slide
   const tFrames = TRANSITION_SECONDS * FPS;
   const intoNext = f - i * perSlide - (perSlide - tFrames); // frames into the transition
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
-  drawZoomed(ctx, slides[i], local);
-  if (intoNext > 0 && i < slides.length - 1) {
+  const cur = slides.get(i);
+  if (cur) drawZoomed(ctx, cur, local);
+  const next = slides.get(i + 1);
+  if (intoNext > 0 && next) {
     const t = ease(intoNext / tFrames);
     if (i % 2 === 0) {
-      drawZoomed(ctx, slides[i + 1], 0, t); // crossfade
+      drawZoomed(ctx, next, 0, t); // crossfade
     } else {
-      drawZoomed(ctx, slides[i + 1], 0, 1, (1 - t) * VIDEO_W); // slide in from the right
+      drawZoomed(ctx, next, 0, 1, (1 - t) * VIDEO_W); // slide in from the right
     }
   }
 }

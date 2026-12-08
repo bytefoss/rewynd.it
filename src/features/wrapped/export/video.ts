@@ -1,4 +1,4 @@
-import { FPS, VIDEO_H, VIDEO_W, drawFrame, totalFrames } from './frames';
+import { FPS, SlideCache, VIDEO_H, VIDEO_W, drawFrame, slideAt, totalFrames } from './frames';
 
 export interface VideoResult {
   blob: Blob;
@@ -7,24 +7,23 @@ export interface VideoResult {
 
 export const canEncodeMp4 = () => typeof VideoEncoder !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
 
-/** Encodes slide PNGs into a video. MP4 via WebCodecs in a worker; WebM via MediaRecorder as a fallback. */
+/**
+ * Encodes slide PNGs into a video. MP4 via WebCodecs in a worker; WebM via MediaRecorder as a fallback.
+ * Slides stay compressed until they are drawn, so memory does not grow with the number of slides.
+ */
 export async function encodeVideo(pngs: Blob[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
-  const bitmaps = await Promise.all(pngs.map((b) => createImageBitmap(b)));
   if (canEncodeMp4()) {
     try {
-      return await encodeMp4(bitmaps, onProgress, signal);
+      return await encodeMp4(pngs, onProgress, signal);
     } catch (e) {
       if ((e as DOMException).name === 'AbortError') throw e;
       console.warn('MP4 encoding failed, falling back to WebM', e);
-      // bitmaps were transferred; recreate them
-      const again = await Promise.all(pngs.map((b) => createImageBitmap(b)));
-      return encodeWebm(again, onProgress, signal);
     }
   }
-  return encodeWebm(bitmaps, onProgress, signal);
+  return encodeWebm(pngs, onProgress, signal);
 }
 
-function encodeMp4(bitmaps: ImageBitmap[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
+function encodeMp4(pngs: Blob[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
   return new Promise((resolve, reject) => {
     const w = new Worker(new URL('../../../workers/video.worker.ts', import.meta.url), { type: 'module', name: 'video' });
     const abort = () => {
@@ -48,14 +47,19 @@ function encodeMp4(bitmaps: ImageBitmap[], onProgress: (p: number) => void, sign
       w.terminate();
       reject(new Error(e.message));
     };
-    w.postMessage({ slides: bitmaps }, bitmaps);
+    w.postMessage({ slides: pngs });
   });
 }
 
 /** Real-time fallback: draws frames onto a canvas and records its stream. */
-function encodeWebm(bitmaps: ImageBitmap[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
+async function encodeWebm(pngs: Blob[], onProgress: (p: number) => void, signal: AbortSignal): Promise<VideoResult> {
+  const slides = new SlideCache(pngs);
+  await Promise.all([slides.load(0), slides.load(1)]);
   return new Promise((resolve, reject) => {
-    if (typeof MediaRecorder === 'undefined') return reject(new Error('Video recording is not supported in this browser'));
+    if (typeof MediaRecorder === 'undefined') {
+      slides.close();
+      return reject(new Error('Video recording is not supported in this browser'));
+    }
     const canvas = document.createElement('canvas');
     canvas.width = VIDEO_W;
     canvas.height = VIDEO_H;
@@ -66,19 +70,29 @@ function encodeWebm(bitmaps: ImageBitmap[], onProgress: (p: number) => void, sig
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = () => {
-      bitmaps.forEach((b) => b.close());
+      slides.close();
       if (signal.aborted) reject(new DOMException('Cancelled', 'AbortError'));
       else resolve({ blob: new Blob(chunks, { type: 'video/webm' }), ext: 'webm' });
     };
-    const n = totalFrames(bitmaps.length);
+    const n = totalFrames(slides.count);
     let f = 0;
+    let current = 0;
     let start = 0;
     rec.start(250);
     const tick = (now: number) => {
       if (signal.aborted) return rec.stop();
       if (!start) start = now;
       const target = Math.floor(((now - start) / 1000) * FPS);
-      while (f <= target && f < n) drawFrame(ctx, bitmaps, f++);
+      while (f <= target && f < n) {
+        const i = slideAt(f, slides.count);
+        if (i !== current) {
+          // Free the previous slide and decode the one after next while this one holds (~3 s).
+          current = i;
+          slides.keep(i, i + 1);
+          void slides.load(i + 1);
+        }
+        drawFrame(ctx, slides, f++);
+      }
       onProgress(f / n);
       if (f >= n) rec.stop();
       else requestAnimationFrame(tick);
