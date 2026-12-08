@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Link } from 'react-router';
-import { ArrowUpRight, Inbox, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Inbox, type LucideIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn, fmt } from '../lib/cn';
 import { Card, CardContent, CardHeader, CardTitle } from './ui';
@@ -44,21 +44,31 @@ export function StatTile({
   icon?: LucideIcon;
   disabled?: boolean;
 }) {
+  const linked = !!to && !disabled;
   const body = (
     <div
       className={cn(
-        'group relative flex h-full flex-col justify-between gap-3 rounded-2xl border border-border bg-card p-4 transition-colors duration-150',
-        to && !disabled && 'hover:border-accent/50 hover:bg-muted/40',
+        'group relative flex h-full flex-col justify-between gap-3 rounded-2xl border border-border bg-card p-4',
+        // Clickable tiles read as raised cards with a visible arrow, so they look tappable without hover (phones).
+        linked &&
+          'shadow-sm transition-[border-color,box-shadow,transform] duration-150 group-hover/tile:-translate-y-0.5 group-hover/tile:border-accent/60 group-hover/tile:shadow-md group-active/tile:translate-y-0 group-active/tile:scale-[0.99] motion-reduce:transform-none',
         disabled && 'opacity-55',
       )}
       title={disabled ? 'Not in your export' : undefined}
     >
-      <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          {Icon ? <Icon className="size-4" aria-hidden /> : null}
+      <div className="flex items-start justify-between gap-2 text-[13px] text-muted-foreground">
+        <span className="flex items-start gap-1.5 pt-1">
+          {Icon ? <Icon className="mt-px size-4 shrink-0" aria-hidden /> : null}
           {label}
         </span>
-        {to && !disabled ? <ArrowUpRight className="size-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden /> : null}
+        {linked ? (
+          <span
+            className="grid size-7 shrink-0 place-items-center rounded-full border border-border bg-muted/60 text-foreground/70 transition-colors duration-150 group-hover/tile:border-accent group-hover/tile:bg-accent group-hover/tile:text-accent-foreground"
+            aria-hidden
+          >
+            <ArrowRight className="size-3.5 transition-transform duration-150 group-hover/tile:translate-x-0.5 motion-reduce:transform-none" />
+          </span>
+        ) : null}
       </div>
       <div>
         <div className="font-display text-[28px] font-semibold leading-none tracking-tight tabular">
@@ -68,9 +78,13 @@ export function StatTile({
       </div>
     </div>
   );
-  if (to && !disabled)
+  if (linked)
     return (
-      <Link to={to} className="block rounded-2xl" aria-label={`${label}: ${typeof value === 'number' ? fmt(value) : value}`}>
+      <Link
+        to={to}
+        className="group/tile block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        aria-label={`${label}: ${typeof value === 'number' ? fmt(value) : value}. View details`}
+      >
         {body}
       </Link>
     );
