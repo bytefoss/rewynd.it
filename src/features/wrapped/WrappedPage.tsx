@@ -8,7 +8,7 @@ import { computeWrapped } from '../../lib/insights/wrapped';
 import { downloadBlob } from '../../lib/csv';
 import { EmptyState, PageHeader, Section } from '../../components/common';
 import { Button, Dialog, DialogContent, NativeSelect, Switch } from '../../components/ui';
-import { buildSlides, type SlideSpec } from './slides/specs';
+import { THEME_NAMES, buildSlides, type SlideSpec } from './slides/specs';
 import { SLIDE_H, SLIDE_W, SlideCtx } from './slides/Slide';
 import { WrappedPlayer } from './WrappedPlayer';
 import { captureAll, captureAllLayers, captureSlide, slideFileName } from './export/capture';
@@ -62,7 +62,9 @@ export default function WrappedPage() {
   const years = React.useMemo(() => availableYears(d, tz), [d, tz]);
   const [year, setYear] = React.useState(win.year);
   const wrapped = React.useMemo(() => computeWrapped(d, year, tz), [d, year, tz]);
-  const slides = React.useMemo(() => buildSlides(wrapped), [wrapped]);
+  // 'auto' follows the personality the year computes to.
+  const [themeChoice, setThemeChoice] = React.useState<keyof typeof THEME_NAMES | 'auto'>('auto');
+  const slides = React.useMemo(() => buildSlides(wrapped, themeChoice === 'auto' ? undefined : themeChoice), [wrapped, themeChoice]);
   const [playing, setPlaying] = React.useState<number | null>(null);
   const [job, setJob] = React.useState<Job>(null);
   const [msg, setMsg] = React.useState<string | null>(null);
@@ -134,7 +136,7 @@ export default function WrappedPage() {
         }
       />
       <Section title="Before you share">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex items-center justify-between gap-4 rounded-xl bg-muted/60 p-4">
             <span>
               <span className="block font-medium">Anonymize before sharing</span>
@@ -151,6 +153,20 @@ export default function WrappedPage() {
               {[...new Set([win.year, ...years])].sort((a, b) => b - a).map((y) => (
                 <option key={y} value={y}>
                   {y}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          <label className="flex items-center justify-between gap-4 rounded-xl bg-muted/60 p-4">
+            <span>
+              <span className="block font-medium">Colours</span>
+              <span className="text-sm text-muted-foreground">Matched to your personality, or pick your own.</span>
+            </span>
+            <NativeSelect value={themeChoice} onChange={(e) => setThemeChoice(e.target.value as typeof themeChoice)} aria-label="Wrapped colours">
+              <option value="auto">Match my personality ({THEME_NAMES[wrapped.archetype.id]})</option>
+              {Object.entries(THEME_NAMES).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </NativeSelect>

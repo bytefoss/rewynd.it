@@ -57,6 +57,16 @@ const THEMES: Record<Archetype['id'], { dark: [Palette, Palette]; light: [Palett
   },
 };
 
+/** Names for the colour picker; each palette is also the default for its personality. */
+export const THEME_NAMES: Record<Archetype['id'], string> = {
+  'night-owl': 'Midnight',
+  storyteller: 'Sunset',
+  connector: 'Ocean',
+  curator: 'Gallery',
+  lurker: 'Slate',
+  explorer: 'Citrus',
+};
+
 /** Slides alternate dark and light, cycling the theme's two palettes of each. */
 function slidePalettes(id: Archetype['id']) {
   const { dark: [d0, d1], light: [l0, l1], texture } = THEMES[id];
@@ -651,7 +661,7 @@ const summary: Builder = (w, year, P) => {
 
 export const SLIDE_BUILDERS: Builder[] = [intro, followers, ratio, messages, topPerson, busiest, voice, shares, likes, hashtags, stories, saved, comments, persona, summary];
 
-export function buildSlides(w: WrappedData): SlideSpec[] {
-  const palettes = slidePalettes(w.archetype.id);
+export function buildSlides(w: WrappedData, themeId: Archetype['id'] = w.archetype.id): SlideSpec[] {
+  const palettes = slidePalettes(themeId);
   return SLIDE_BUILDERS.map((b) => b(w, w.year, palettes)).filter((s): s is SlideSpec => !!s);
 }
