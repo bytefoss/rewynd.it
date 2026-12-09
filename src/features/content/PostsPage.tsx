@@ -1,10 +1,10 @@
 import * as React from 'react';
 import { Image as ImageIcon, MapPin, Smartphone, ExternalLink, Layers } from 'lucide-react';
 import { useData, useRange } from '../../app/hooks';
-import { useTimeZone } from '../../app/store';
+import { useApp, useTimeZone } from '../../app/store';
 import { filterRange, formatDate } from '../../lib/insights/time';
 import { NotInExport, PageHeader, Private, Section } from '../../components/common';
-import { Button, Dialog, DialogContent } from '../../components/ui';
+import { Button, Dialog, DialogContent, SegmentedToggle, Skeleton } from '../../components/ui';
 import { Lightbox, MediaThumb, type LightboxItem } from './media';
 import type { OwnPost } from '../../lib/model';
 import { fmt } from '../../lib/cn';
@@ -33,9 +33,14 @@ export function MapButton({ lat, lng }: { lat: number; lng: number }) {
   );
 }
 
-/** Offline mini-plot of post coordinates (relative positions only, no map tiles). */
+const PostGlobe = React.lazy(() => import('../../components/PostGlobe'));
+
+/** Offline plot of post coordinates (relative positions only, no map tiles), with an optional 3D globe. */
 function CoordPlot({ posts }: { posts: OwnPost[] }) {
-  const pts = posts.filter((p) => p.lat != null && p.lng != null);
+  const pts = React.useMemo(() => posts.filter((p) => p.lat != null && p.lng != null), [posts]);
+  const globePoints = React.useMemo(() => pts.map((p) => ({ lat: p.lat!, lng: p.lng!, place: p.place })), [pts]);
+  const isBlurred = useApp((s) => s.blur);
+  const [view, setView] = React.useState<'flat' | 'globe'>('flat');
   if (pts.length < 1) return null;
   const lats = pts.map((p) => p.lat!);
   const lngs = pts.map((p) => p.lng!);
@@ -44,18 +49,28 @@ function CoordPlot({ posts }: { posts: OwnPost[] }) {
   const w = Math.max(maxLo - minLo, 0.01);
   const h = Math.max(maxLa - minLa, 0.01);
   return (
-    <Section title="Where you posted" description="An offline plot of your posts' coordinates — no map tiles are loaded.">
-      <svg viewBox="0 0 100 60" className="h-48 w-full rounded-xl bg-muted" role="img" aria-label={`${pts.length} posts with location, spread over ${(h * 111).toFixed(0)} km north–south`}>
-        {[20, 40].map((y) => (
-          <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="var(--border)" strokeWidth="0.3" />
-        ))}
-        {[25, 50, 75].map((x) => (
-          <line key={x} y1="0" y2="60" x1={x} x2={x} stroke="var(--border)" strokeWidth="0.3" />
-        ))}
-        {pts.map((p) => (
-          <circle key={p.id} cx={5 + ((p.lng! - minLo) / w) * 90 * (1 - pad) + 4.5} cy={55 - ((p.lat! - minLa) / h) * 50 * (1 - pad)} r="1.8" fill="var(--accent)" fillOpacity="0.8" />
-        ))}
-      </svg>
+    <Section
+      title="Where you posted"
+      description="An offline plot of your posts' coordinates — no map tiles are loaded."
+      actions={<SegmentedToggle label="Location view" value={view} onChange={setView} options={[{ value: 'flat', label: 'Flat' }, { value: 'globe', label: 'Globe' }]} />}
+    >
+      {view === 'globe' ? (
+        <React.Suspense fallback={<Skeleton className="h-[340px]" />}>
+          <PostGlobe points={globePoints} hideNames={isBlurred} />
+        </React.Suspense>
+      ) : (
+        <svg viewBox="0 0 100 60" className="h-48 w-full rounded-xl bg-muted" role="img" aria-label={`${pts.length} posts with location, spread over ${(h * 111).toFixed(0)} km north–south`}>
+          {[20, 40].map((y) => (
+            <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="var(--border)" strokeWidth="0.3" />
+          ))}
+          {[25, 50, 75].map((x) => (
+            <line key={x} y1="0" y2="60" x1={x} x2={x} stroke="var(--border)" strokeWidth="0.3" />
+          ))}
+          {pts.map((p) => (
+            <circle key={p.id} cx={5 + ((p.lng! - minLo) / w) * 90 * (1 - pad) + 4.5} cy={55 - ((p.lat! - minLa) / h) * 50 * (1 - pad)} r="1.8" fill="var(--accent)" fillOpacity="0.8" />
+          ))}
+        </svg>
+      )}
       <p className="mt-2 text-xs text-muted-foreground">
         {pts.length} of {posts.length} posts have coordinates. Exact values are hidden; open a post to see them.
       </p>

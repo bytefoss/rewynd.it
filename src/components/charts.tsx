@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { useReducedMotion } from 'framer-motion';
 import { cn, fmt } from '../lib/cn';
+import { SegmentedToggle, Skeleton } from './ui';
 import { WEEKDAYS, hourLabel, monthLabel } from '../lib/insights/time';
 
 /** Bars grow and areas sweep in on load and when the range changes; instant with reduced motion. */
@@ -20,6 +21,8 @@ function useSeriesAnimation() {
   const reduce = useReducedMotion();
   return { isAnimationActive: !reduce, animationDuration: 700, animationEasing: 'ease-out' } as const;
 }
+
+const Skyline3D = React.lazy(() => import('./Skyline3D'));
 
 const axis = { stroke: 'var(--muted-foreground)', fontSize: 11, tickLine: false, axisLine: false } as const;
 
@@ -161,39 +164,49 @@ export function Heatmap({ matrix, caption }: { matrix: number[][]; caption: stri
   let best = { d: 0, h: 0, v: -1 };
   matrix.forEach((row, d) => row.forEach((v, h) => v > best.v && (best = { d, h, v })));
   const level = (v: number) => (v === 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)));
+  const [view, setView] = React.useState<'grid' | '3d'>('grid');
   return (
     <figure>
-      <div className="overflow-x-auto scrollbar-thin" aria-hidden>
-        <div className="grid min-w-[440px] gap-[3px]" style={{ gridTemplateColumns: '34px repeat(24, minmax(0, 1fr))' }}>
-          <span />
-          {Array.from({ length: 24 }, (_, h) => (
-            <span key={h} className="text-center text-[10px] text-muted-foreground">
-              {h % 3 === 0 ? hourLabel(h) : ''}
-            </span>
-          ))}
-          {matrix.map((row, d) => (
-            <React.Fragment key={d}>
-              <span className="pr-1 text-right text-[11px] leading-[18px] text-muted-foreground">{WEEKDAYS[d]}</span>
-              {row.map((v, h) => (
-                <span
-                  key={h}
-                  title={`${WEEKDAYS[d]} ${hourLabel(h)}: ${fmt(v)}`}
-                  className="aspect-square min-h-[14px] rounded-[4px] motion-safe:animate-cell-in"
-                  // Diagonal wave from the top-left corner.
-                  style={{ background: `var(--heat-${level(v)})`, animationDelay: `${(d + h) * 18}ms` }}
-                />
-              ))}
-            </React.Fragment>
-          ))}
-        </div>
-        <div className="mt-2 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
-          Less
-          {[0, 1, 2, 3, 4].map((l) => (
-            <span key={l} className="size-3 rounded-[3px]" style={{ background: `var(--heat-${l})` }} />
-          ))}
-          More
-        </div>
+      <div className="mb-2 flex justify-end">
+        <SegmentedToggle label="Heatmap view" value={view} onChange={setView} options={[{ value: 'grid', label: 'Grid' }, { value: '3d', label: '3D' }]} />
       </div>
+      {view === '3d' ? (
+        <React.Suspense fallback={<Skeleton className="h-[300px]" />}>
+          <Skyline3D matrix={matrix} />
+        </React.Suspense>
+      ) : (
+        <div className="overflow-x-auto scrollbar-thin" aria-hidden>
+          <div className="grid min-w-[440px] gap-[3px]" style={{ gridTemplateColumns: '34px repeat(24, minmax(0, 1fr))' }}>
+            <span />
+            {Array.from({ length: 24 }, (_, h) => (
+              <span key={h} className="text-center text-[10px] text-muted-foreground">
+                {h % 3 === 0 ? hourLabel(h) : ''}
+              </span>
+            ))}
+            {matrix.map((row, d) => (
+              <React.Fragment key={d}>
+                <span className="pr-1 text-right text-[11px] leading-[18px] text-muted-foreground">{WEEKDAYS[d]}</span>
+                {row.map((v, h) => (
+                  <span
+                    key={h}
+                    title={`${WEEKDAYS[d]} ${hourLabel(h)}: ${fmt(v)}`}
+                    className="aspect-square min-h-[14px] rounded-[4px] motion-safe:animate-cell-in"
+                    // Diagonal wave from the top-left corner.
+                    style={{ background: `var(--heat-${level(v)})`, animationDelay: `${(d + h) * 18}ms` }}
+                  />
+                ))}
+              </React.Fragment>
+            ))}
+          </div>
+          <div className="mt-2 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
+            Less
+            {[0, 1, 2, 3, 4].map((l) => (
+              <span key={l} className="size-3 rounded-[3px]" style={{ background: `var(--heat-${l})` }} />
+            ))}
+            More
+          </div>
+        </div>
+      )}
       <figcaption className="mt-1 text-xs text-muted-foreground">
         {best.v > 0 ? `Most active: ${WEEKDAYS[best.d]}s around ${hourLabel(best.h)}` : 'No activity in this range'}
       </figcaption>

@@ -239,6 +239,26 @@ export function DropdownMenuItem({ className, ...p }: React.ComponentProps<typeo
 }
 export const DropdownMenuSeparator = () => <DM.Separator className="my-1 h-px bg-border" />;
 
+/* --------------------------------------------------------- SegmentedToggle */
+/** Small two-or-more-way switch, e.g. Grid / 3D. */
+export function SegmentedToggle<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div className="inline-flex rounded-lg bg-muted p-0.5 text-xs" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn('cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors', value === o.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- Skeleton */
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('skeleton rounded-xl', className)} aria-hidden />;
