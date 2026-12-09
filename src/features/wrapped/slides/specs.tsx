@@ -3,10 +3,10 @@
  * when the export doesn't have enough data for that year.
  */
 import * as React from 'react';
-import type { WrappedData } from '../../../lib/insights/wrapped';
+import type { Archetype, WrappedData } from '../../../lib/insights/wrapped';
 import { MONTHS, hourLabel } from '../../../lib/insights/time';
 import { anonymizeName } from '../../../lib/privacy/mask';
-import { CountUp, Kicker, type Palette, Reveal, SlideFrame, useSlide } from './Slide';
+import { CountUp, Kicker, type Palette, Reveal, type ShapeKind, SlideFrame, useSlide } from './Slide';
 
 export interface SlideSpec {
   id: string;
@@ -15,25 +15,58 @@ export interface SlideSpec {
   render: () => React.ReactElement;
 }
 
-type Builder = (w: WrappedData, year: number) => SlideSpec | null;
+type Builder = (w: WrappedData, year: number, P: SlidePalettes) => SlideSpec | null;
 
-const P = {
-  intro: { bg: '#0b3b3a', fg: '#f0fdf4', accent: '#d9f99d', muted: 'rgba(240,253,244,.6)' },
-  followers: { bg: '#fde047', fg: '#1c1917', accent: '#0f766e', muted: 'rgba(28,25,23,.55)' },
-  ratio: { bg: '#1e3a8a', fg: '#eff6ff', accent: '#fcd34d', muted: 'rgba(239,246,255,.6)' },
-  messages: { bg: '#f5f5f4', fg: '#0f172a', accent: '#2563eb', muted: 'rgba(15,23,42,.5)' },
-  top: { bg: '#064e3b', fg: '#ecfdf5', accent: '#6ee7b7', muted: 'rgba(236,253,245,.6)' },
-  busy: { bg: '#111827', fg: '#f9fafb', accent: '#fbbf24', muted: 'rgba(249,250,251,.55)' },
-  voice: { bg: '#ccfbf1', fg: '#134e4a', accent: '#0d9488', muted: 'rgba(19,78,74,.55)' },
-  shares: { bg: '#1f2937', fg: '#f8fafc', accent: '#67e8f9', muted: 'rgba(248,250,252,.55)' },
-  likes: { bg: '#ffedd5', fg: '#431407', accent: '#ea580c', muted: 'rgba(67,20,7,.55)' },
-  tags: { bg: '#0c4a6e', fg: '#f0f9ff', accent: '#7dd3fc', muted: 'rgba(240,249,255,.6)' },
-  stories: { bg: '#fef3c7', fg: '#451a03', accent: '#d97706', muted: 'rgba(69,26,3,.55)' },
-  saved: { bg: '#312e81', fg: '#eef2ff', accent: '#a5b4fc', muted: 'rgba(238,242,255,.6)' },
-  comments: { bg: '#ecfccb', fg: '#1a2e05', accent: '#4d7c0f', muted: 'rgba(26,46,5,.55)' },
-  persona: { bg: '#0f172a', fg: '#f8fafc', accent: '#a3e635', muted: 'rgba(248,250,252,.55)' },
-  summary: { bg: '#f8fafc', fg: '#0f172a', accent: '#0f766e', muted: 'rgba(15,23,42,.5)' },
-} satisfies Record<string, Palette>;
+const pal = (bg: string, fg: string, accent: string): Palette => ({ bg, fg, accent, muted: `${fg}99` });
+
+/**
+ * Each personality gets its own colours and background texture across the whole Wrapped.
+ * Dark palettes need a bright accent; light ones a deep accent that white text can sit on.
+ * Solid shapes (circles, blob) stay per slide because each slide's layout is built around them.
+ */
+const THEMES: Record<Archetype['id'], { dark: [Palette, Palette]; light: [Palette, Palette]; texture: ShapeKind }> = {
+  'night-owl': {
+    dark: [pal('#0b1026', '#e0e7ff', '#a5b4fc'), pal('#1e1b4b', '#eef2ff', '#fde68a')],
+    light: [pal('#e0e7ff', '#1e1b4b', '#4338ca'), pal('#ede9fe', '#2e1065', '#6d28d9')],
+    texture: 'grid',
+  },
+  storyteller: {
+    dark: [pal('#431407', '#fff7ed', '#fdba74'), pal('#4c0519', '#fff1f2', '#fda4af')],
+    light: [pal('#ffedd5', '#431407', '#c2410c'), pal('#ffe4e6', '#4c0519', '#e11d48')],
+    texture: 'rays',
+  },
+  connector: {
+    dark: [pal('#172554', '#eff6ff', '#60a5fa'), pal('#083344', '#ecfeff', '#67e8f9')],
+    light: [pal('#dbeafe', '#172554', '#1d4ed8'), pal('#cffafe', '#083344', '#0e7490')],
+    texture: 'grid',
+  },
+  curator: {
+    dark: [pal('#18181b', '#fafafa', '#5eead4'), pal('#1c1917', '#fafaf9', '#fcd34d')],
+    light: [pal('#f4f4f5', '#18181b', '#0f766e'), pal('#e7e5e4', '#1c1917', '#b45309')],
+    texture: 'grid',
+  },
+  lurker: {
+    dark: [pal('#1f2937', '#f3f4f6', '#cbd5e1'), pal('#334155', '#f8fafc', '#a5f3fc')],
+    light: [pal('#e5e7eb', '#111827', '#475569'), pal('#f1f5f9', '#0f172a', '#334155')],
+    texture: 'none',
+  },
+  explorer: {
+    dark: [pal('#0b3b3a', '#f0fdf4', '#d9f99d'), pal('#1e3a8a', '#eff6ff', '#fcd34d')],
+    light: [pal('#fde047', '#1c1917', '#0f766e'), pal('#ffedd5', '#431407', '#ea580c')],
+    texture: 'rays',
+  },
+};
+
+/** Slides alternate dark and light, cycling the theme's two palettes of each. */
+function slidePalettes(id: Archetype['id']) {
+  const { dark: [d0, d1], light: [l0, l1], texture } = THEMES[id];
+  return {
+    texture,
+    intro: d0, followers: l0, ratio: d1, messages: l1, top: d0, busy: d1, voice: l0, shares: d0,
+    likes: l1, tags: d1, stories: l0, saved: d0, comments: l1, persona: d1, summary: l0,
+  };
+}
+type SlidePalettes = ReturnType<typeof slidePalettes>;
 
 function Name({ children }: { children: string }) {
   const { anonymize } = useSlide();
@@ -72,12 +105,12 @@ function TopList({ items, palette, user = true }: { items: { key: string; count:
 
 const fmtDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
-const intro: Builder = (w, year) => ({
+const intro: Builder = (w, year, P) => ({
   id: 'intro',
   title: 'Intro',
   palette: P.intro,
   render: () => (
-    <SlideFrame palette={P.intro} year={year} shapes="rays">
+    <SlideFrame palette={P.intro} year={year} shapes="fingerprint" rhythm={w.rhythm}>
       <div className="flex flex-1 flex-col justify-center">
         <Reveal>
           <Kicker color={P.intro.accent}>Hey {w.name.split(' ')[0]},</Kicker>
@@ -97,7 +130,7 @@ const intro: Builder = (w, year) => ({
   ),
 });
 
-const followers: Builder = (w, year) => {
+const followers: Builder = (w, year, P) => {
   const f = w.followers;
   if (!f.newThisYear) return null;
   const growth = f.newLastYear ? Math.round(((f.newThisYear - f.newLastYear) / f.newLastYear) * 100) : null;
@@ -133,7 +166,7 @@ const followers: Builder = (w, year) => {
   };
 };
 
-const ratio: Builder = (w, year) => {
+const ratio: Builder = (w, year, P) => {
   const r = w.ratio;
   if (!r.following) return null;
   const pct = Math.round((r.mutuals / r.following) * 100);
@@ -143,7 +176,7 @@ const ratio: Builder = (w, year) => {
     title: 'Mutuals',
     palette: P.ratio,
     render: () => (
-      <SlideFrame palette={P.ratio} year={year} shapes="grid">
+      <SlideFrame palette={P.ratio} year={year} shapes={P.texture}>
         <Reveal>
           <Kicker color={P.ratio.accent}>The follow-back test</Kicker>
         </Reveal>
@@ -177,7 +210,7 @@ const ratio: Builder = (w, year) => {
   };
 };
 
-const messages: Builder = (w, year) => {
+const messages: Builder = (w, year, P) => {
   const m = w.messages;
   if (m.sent + m.received < 10) return null;
   return {
@@ -207,7 +240,7 @@ const messages: Builder = (w, year) => {
   };
 };
 
-const topPerson: Builder = (w, year) => {
+const topPerson: Builder = (w, year, P) => {
   const p = w.messages.topPeople;
   if (!p.length) return null;
   return {
@@ -266,7 +299,7 @@ const topPerson: Builder = (w, year) => {
   };
 };
 
-const busiest: Builder = (w, year) => {
+const busiest: Builder = (w, year, P) => {
   const m = w.messages;
   if (!m.busiestDay || m.peakHour == null) return null;
   const owl = m.peakHour < 5;
@@ -275,7 +308,7 @@ const busiest: Builder = (w, year) => {
     title: 'Busiest day',
     palette: P.busy,
     render: () => (
-      <SlideFrame palette={P.busy} year={year} shapes="rays">
+      <SlideFrame palette={P.busy} year={year} shapes={P.texture}>
         <Reveal>
           <Kicker color={P.busy.accent}>Your busiest chat day</Kicker>
         </Reveal>
@@ -306,7 +339,7 @@ const busiest: Builder = (w, year) => {
   };
 };
 
-const voice: Builder = (w, year) => {
+const voice: Builder = (w, year, P) => {
   const m = w.messages;
   if (!m.voiceSent && !m.reactions) return null;
   return {
@@ -337,7 +370,7 @@ const voice: Builder = (w, year) => {
   };
 };
 
-const shares: Builder = (w, year) => {
+const shares: Builder = (w, year, P) => {
   const m = w.messages;
   if (m.sharesSent < 3) return null;
   return {
@@ -345,7 +378,7 @@ const shares: Builder = (w, year) => {
     title: 'Shared in DMs',
     palette: P.shares,
     render: () => (
-      <SlideFrame palette={P.shares} year={year} shapes="grid">
+      <SlideFrame palette={P.shares} year={year} shapes={P.texture}>
         <Reveal>
           <Kicker color={P.shares.accent}>"You have to see this"</Kicker>
         </Reveal>
@@ -375,7 +408,7 @@ const shares: Builder = (w, year) => {
   };
 };
 
-const likes: Builder = (w, year) => {
+const likes: Builder = (w, year, P) => {
   if (w.likes.total < 5) return null;
   return {
     id: 'likes',
@@ -401,14 +434,14 @@ const likes: Builder = (w, year) => {
   };
 };
 
-const hashtags: Builder = (w, year) => {
+const hashtags: Builder = (w, year, P) => {
   if (w.likes.hashtags.length < 2) return null;
   return {
     id: 'hashtags',
     title: 'Hashtags',
     palette: P.tags,
     render: () => (
-      <SlideFrame palette={P.tags} year={year} shapes="rays">
+      <SlideFrame palette={P.tags} year={year} shapes={P.texture}>
         <Reveal>
           <Kicker color={P.tags.accent}>Your feed, in hashtags</Kicker>
         </Reveal>
@@ -429,7 +462,7 @@ const hashtags: Builder = (w, year) => {
   };
 };
 
-const stories: Builder = (w, year) => {
+const stories: Builder = (w, year, P) => {
   const s = w.stories;
   if (!s.posted && s.watched < 10) return null;
   return {
@@ -466,7 +499,7 @@ const stories: Builder = (w, year) => {
   };
 };
 
-const saved: Builder = (w, year) => {
+const saved: Builder = (w, year, P) => {
   const s = w.saved;
   if (s.posts + s.music < 3) return null;
   return {
@@ -474,7 +507,7 @@ const saved: Builder = (w, year) => {
     title: 'Saved',
     palette: P.saved,
     render: () => (
-      <SlideFrame palette={P.saved} year={year} shapes="grid">
+      <SlideFrame palette={P.saved} year={year} shapes={P.texture}>
         <Reveal>
           <Kicker color={P.saved.accent}>For later</Kicker>
         </Reveal>
@@ -502,7 +535,7 @@ const saved: Builder = (w, year) => {
   };
 };
 
-const comments: Builder = (w, year) => {
+const comments: Builder = (w, year, P) => {
   const c = w.comments;
   if (c.total < 3) return null;
   return {
@@ -530,12 +563,12 @@ const comments: Builder = (w, year) => {
   };
 };
 
-const persona: Builder = (w, year) => ({
+const persona: Builder = (w, year, P) => ({
   id: 'personality',
   title: 'Your Instagram personality',
   palette: P.persona,
   render: () => (
-    <SlideFrame palette={P.persona} year={year} shapes="rays">
+    <SlideFrame palette={P.persona} year={year} shapes={P.texture}>
       <Reveal>
         <Kicker color={P.persona.accent}>Your Instagram personality</Kicker>
       </Reveal>
@@ -551,7 +584,7 @@ const persona: Builder = (w, year) => ({
         </Reveal>
         <Reveal delay={0.75} className="mt-8 flex flex-wrap gap-2">
           {w.archetype.triggers.map((t) => (
-            <span key={t} className="rounded-full px-4 py-2 text-[18px] font-bold" style={{ background: 'rgba(163,230,53,.15)', color: P.persona.accent }}>
+            <span key={t} className="rounded-full px-4 py-2 text-[18px] font-bold" style={{ background: `${P.persona.accent}26`, color: P.persona.accent }}>
               {t}
             </span>
           ))}
@@ -561,7 +594,7 @@ const persona: Builder = (w, year) => ({
   ),
 });
 
-const summary: Builder = (w, year) => {
+const summary: Builder = (w, year, P) => {
   const tiles: [string, number | string][] = (
     [
       ['New followers', w.followers.newThisYear],
@@ -579,7 +612,7 @@ const summary: Builder = (w, year) => {
     title: 'Summary',
     palette: P.summary,
     render: () => (
-      <SlideFrame palette={P.summary} year={year} shapes="none">
+      <SlideFrame palette={P.summary} year={year} shapes="fingerprint" rhythm={w.rhythm}>
         <Reveal>
           <Kicker color={P.summary.accent}>{year} Wrapped</Kicker>
         </Reveal>
@@ -588,7 +621,7 @@ const summary: Builder = (w, year) => {
         </Reveal>
         <div className="mt-8 grid grid-cols-2 gap-3">
           {tiles.slice(0, 8).map(([l, v], i) => (
-            <Reveal key={l} delay={0.2 + i * 0.06} className="rounded-3xl px-5 py-4" style={{ background: i === 0 ? P.summary.accent : '#e2e8f0', color: i === 0 ? '#f8fafc' : P.summary.fg }}>
+            <Reveal key={l} delay={0.2 + i * 0.06} className="rounded-3xl px-5 py-4" style={{ background: i === 0 ? P.summary.accent : `color-mix(in srgb, ${P.summary.fg} 9%, ${P.summary.bg})`, color: i === 0 ? P.summary.bg : P.summary.fg }}>
               <div className="text-[44px] font-black leading-none tabular-nums">{typeof v === 'number' ? v.toLocaleString() : v}</div>
               <div className="mt-1 text-[16px] font-bold opacity-75">{l}</div>
             </Reveal>
@@ -619,5 +652,6 @@ const summary: Builder = (w, year) => {
 export const SLIDE_BUILDERS: Builder[] = [intro, followers, ratio, messages, topPerson, busiest, voice, shares, likes, hashtags, stories, saved, comments, persona, summary];
 
 export function buildSlides(w: WrappedData): SlideSpec[] {
-  return SLIDE_BUILDERS.map((b) => b(w, w.year)).filter((s): s is SlideSpec => !!s);
+  const palettes = slidePalettes(w.archetype.id);
+  return SLIDE_BUILDERS.map((b) => b(w, w.year, palettes)).filter((s): s is SlideSpec => !!s);
 }

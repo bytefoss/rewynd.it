@@ -101,6 +101,8 @@ export interface WrappedData {
   saved: { posts: number; music: number; topArtist: string | null };
   comments: { total: number; top: Counted | null };
   posts: number;
+  /** Timestamped activity per local hour (24) and month (12); drawn as the Wrapped fingerprint. */
+  rhythm: { hours: number[]; months: number[] };
   archetype: Archetype;
 }
 
@@ -130,10 +132,15 @@ export function computeWrapped(d: ExportData, year: number, tz: string): Wrapped
   // Night share across likes, story views, comments and sent messages.
   let night = 0;
   let total = 0;
+  const hours = new Array(24).fill(0);
+  const months = new Array(12).fill(0);
   const count = (ts: number | null) => {
     if (!ts) return;
+    const at = localParts(ts, tz);
     total++;
-    if (localParts(ts, tz).hour < 5) night++;
+    hours[at.hour]++;
+    months[at.month]++;
+    if (at.hour < 5) night++;
   };
   likes.forEach((x) => count(x.ts));
   views.forEach((x) => count(x.ts));
@@ -175,6 +182,7 @@ export function computeWrapped(d: ExportData, year: number, tz: string): Wrapped
     saved: { posts: savedPosts.length, music: music.length, topArtist: topCounts(music, (m) => m.artist, 1)[0]?.key ?? null },
     comments: { total: comments.length, top: topCounts(comments, (c) => c.owner, 1)[0] ?? null },
     posts,
+    rhythm: { hours, months },
     archetype: archetype({
       messagesSent: ms.sent,
       likes: likes.length,

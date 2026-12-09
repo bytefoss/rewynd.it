@@ -15,6 +15,8 @@ export interface SlideCtxValue {
 export const SlideCtx = React.createContext<SlideCtxValue>({ isStatic: false, anonymize: false });
 export const useSlide = () => React.useContext(SlideCtx);
 
+export type ShapeKind = 'circles' | 'blob' | 'grid' | 'rays' | 'none' | 'fingerprint';
+
 export interface Palette {
   bg: string;
   fg: string;
@@ -22,13 +24,18 @@ export interface Palette {
   muted: string;
 }
 
-export function SlideFrame({ palette, year, children, shapes = 'circles' }: { palette: Palette; year: number; children: React.ReactNode; shapes?: 'circles' | 'blob' | 'grid' | 'rays' | 'none' }) {
+export interface Rhythm {
+  hours: number[];
+  months: number[];
+}
+
+export function SlideFrame({ palette, year, children, shapes = 'circles', rhythm }: { palette: Palette; year: number; children: React.ReactNode; shapes?: ShapeKind; rhythm?: Rhythm }) {
   return (
     <div
       className="relative overflow-hidden font-display"
       style={{ width: SLIDE_W, height: SLIDE_H, background: palette.bg, color: palette.fg, fontFamily: 'var(--font-display)' }}
     >
-      <Shapes kind={shapes} palette={palette} />
+      <Shapes kind={shapes} palette={palette} rhythm={rhythm} />
       <div className="relative z-10 flex h-full flex-col px-11 pb-14 pt-20">{children}</div>
       <div className="absolute inset-x-0 bottom-6 z-10 flex items-center justify-between px-11 text-[13px] font-semibold tracking-wide" style={{ color: palette.muted }}>
         <span>{APP_NAME.toUpperCase()}</span>
@@ -38,11 +45,12 @@ export function SlideFrame({ palette, year, children, shapes = 'circles' }: { pa
   );
 }
 
-function Shapes({ kind, palette }: { kind: string; palette: Palette }) {
+function Shapes({ kind, palette, rhythm }: { kind: ShapeKind; palette: Palette; rhythm?: Rhythm }) {
   const { isStatic } = useSlide();
   const reduce = useReducedMotion();
   const anim = !isStatic && !reduce;
   if (kind === 'none') return null;
+  if (kind === 'fingerprint') return rhythm ? <Fingerprint rhythm={rhythm} color={palette.accent} anim={anim} /> : null;
   if (kind === 'circles')
     return (
       <>
@@ -88,6 +96,42 @@ function Shapes({ kind, palette }: { kind: string; palette: Palette }) {
       transition={{ duration: 6, ease: 'easeOut' }}
       aria-hidden
     />
+  );
+}
+
+/** The user's own activity shape: 24 hourly spikes (midnight at the top) ringed by 12 monthly dots. */
+function Fingerprint({ rhythm, color, anim }: { rhythm: Rhythm; color: string; anim: boolean }) {
+  const hourMax = Math.max(...rhythm.hours);
+  const monthMax = Math.max(...rhythm.months);
+  if (!hourMax) return null;
+  const at = (i: number, n: number, r: number) => {
+    const a = (i / n) * 2 * Math.PI - Math.PI / 2;
+    return [r * Math.cos(a), r * Math.sin(a)];
+  };
+  const points = rhythm.hours.map((v, h) => at(h, 24, 34 + 50 * (v / hourMax)));
+  // Smooth closed curve: each vertex is a control point between neighbouring midpoints.
+  const mid = (i: number) => {
+    const [x1, y1] = points[i];
+    const [x2, y2] = points[(i + 1) % points.length];
+    return `${((x1 + x2) / 2).toFixed(2)} ${((y1 + y2) / 2).toFixed(2)}`;
+  };
+  const path = `M${mid(points.length - 1)} ` + points.map(([x, y], i) => `Q${x.toFixed(2)} ${y.toFixed(2)} ${mid(i)}`).join(' ') + 'Z';
+  return (
+    <motion.svg
+      viewBox="-100 -100 200 200"
+      className="absolute -right-40 -top-16 size-[560px]"
+      initial={anim ? { scale: 0.4, rotate: -40, opacity: 0 } : false}
+      animate={{ scale: 1, rotate: 0, opacity: 1 }}
+      transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }}
+      aria-hidden
+    >
+      <circle r={30} fill="none" stroke={color} strokeOpacity={0.35} strokeWidth={0.6} />
+      <path d={path} fill={color} fillOpacity={0.22} stroke={color} strokeWidth={1.4} strokeLinejoin="round" />
+      {rhythm.months.map((v, m) => {
+        const [x, y] = at(m, 12, 93);
+        return <circle key={m} cx={x} cy={y} r={1.2 + 4.3 * (monthMax ? v / monthMax : 0)} fill={color} fillOpacity={0.85} />;
+      })}
+    </motion.svg>
   );
 }
 
