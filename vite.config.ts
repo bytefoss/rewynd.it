@@ -43,7 +43,7 @@ export default defineConfig({
     tailwindcss(),
     cspPlugin(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       injectRegister: 'script',
       includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
@@ -65,8 +65,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         navigateFallback: 'index.html',
-        clientsClaim: true,
-        skipWaiting: true,
+        // No skipWaiting/clientsClaim: a new worker taking over an open tab deletes the old build's
+        // chunks that tab still needs. The update applies once every rewynd.it tab has closed.
         cleanupOutdatedCaches: true,
       },
     }),
