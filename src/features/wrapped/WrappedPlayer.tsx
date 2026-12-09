@@ -19,7 +19,8 @@ export function WrappedPlayer({
   onShare: (i: number) => void;
   startAt?: number;
 }) {
-  const [{ i, dir }, setPos] = React.useState({ i: startAt, dir: 1 });
+  // dir 0 = just opened: the first slide appears in place, but its own entrance animations still play.
+  const [{ i, dir }, setPos] = React.useState({ i: startAt, dir: 0 });
   const [paused, setPaused] = React.useState(false);
   const [elapsed, setElapsed] = React.useState(0);
   const [scale, setScale] = React.useState(1);
@@ -144,11 +145,11 @@ export function WrappedPlayer({
           }}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <AnimatePresence initial={false} custom={dir} mode="popLayout">
+          <AnimatePresence custom={dir} mode="popLayout">
             <motion.div
               key={s.id}
               custom={dir}
-              initial={reduce ? { opacity: 0 } : { x: dir * 60, opacity: 0 }}
+              initial={dir === 0 ? false : reduce ? { opacity: 0 } : { x: dir * 60, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { x: -dir * 60, opacity: 0 }}
               transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 420, damping: 36 }}
