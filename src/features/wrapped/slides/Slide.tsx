@@ -50,7 +50,7 @@ function Shapes({ kind, palette, rhythm }: { kind: ShapeKind; palette: Palette; 
   const reduce = useReducedMotion();
   const anim = !isStatic && !reduce;
   if (kind === 'none') return null;
-  if (kind === 'fingerprint') return rhythm ? <Fingerprint rhythm={rhythm} color={palette.accent} anim={anim} /> : null;
+  if (kind === 'fingerprint') return rhythm ? <Fingerprint rhythm={rhythm} color={palette.accent} fg={palette.fg} anim={anim} /> : null;
   if (kind === 'circles')
     return (
       <>
@@ -99,39 +99,98 @@ function Shapes({ kind, palette, rhythm }: { kind: ShapeKind; palette: Palette; 
   );
 }
 
-/** The user's own activity shape: 24 hourly spikes (midnight at the top) ringed by 12 monthly dots. */
-function Fingerprint({ rhythm, color, anim }: { rhythm: Rhythm; color: string; anim: boolean }) {
+/**
+ * The user's own activity clock: 24 hourly spokes (midnight at the top) ringed by 12 monthly dots, with an emoji for
+ * their busiest time of day. In the player the spokes burst out, a wave runs round the dial and the dots orbit.
+ */
+function Fingerprint({ rhythm, color, fg, anim }: { rhythm: Rhythm; color: string; fg: string; anim: boolean }) {
   const hourMax = Math.max(...rhythm.hours);
   const monthMax = Math.max(...rhythm.months);
   if (!hourMax) return null;
+  const peakHour = rhythm.hours.indexOf(hourMax);
+  const timeOfDay = peakHour < 5 || peakHour >= 21 ? 'night' : peakHour < 9 ? 'morning' : peakHour < 17 ? 'day' : 'evening';
   const at = (i: number, n: number, r: number) => {
     const a = (i / n) * 2 * Math.PI - Math.PI / 2;
     return [r * Math.cos(a), r * Math.sin(a)];
   };
-  const points = rhythm.hours.map((v, h) => at(h, 24, 34 + 50 * (v / hourMax)));
-  // Smooth closed curve: each vertex is a control point between neighbouring midpoints.
-  const mid = (i: number) => {
-    const [x1, y1] = points[i];
-    const [x2, y2] = points[(i + 1) % points.length];
-    return `${((x1 + x2) / 2).toFixed(2)} ${((y1 + y2) / 2).toFixed(2)}`;
-  };
-  const path = `M${mid(points.length - 1)} ` + points.map(([x, y], i) => `Q${x.toFixed(2)} ${y.toFixed(2)} ${mid(i)}`).join(' ') + 'Z';
   return (
-    <motion.svg
-      viewBox="-100 -100 200 200"
-      className="absolute -right-40 -top-16 size-[560px]"
-      initial={anim ? { scale: 0.4, rotate: -40, opacity: 0 } : false}
-      animate={{ scale: 1, rotate: 0, opacity: 1 }}
-      transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }}
-      aria-hidden
-    >
-      <circle r={30} fill="none" stroke={color} strokeOpacity={0.35} strokeWidth={0.6} />
-      <path d={path} fill={color} fillOpacity={0.22} stroke={color} strokeWidth={1.4} strokeLinejoin="round" />
-      {rhythm.months.map((v, m) => {
-        const [x, y] = at(m, 12, 93);
-        return <circle key={m} cx={x} cy={y} r={1.2 + 4.3 * (monthMax ? v / monthMax : 0)} fill={color} fillOpacity={0.85} />;
-      })}
-    </motion.svg>
+    <div className="absolute right-8 top-14 size-[250px]" aria-hidden>
+      <svg viewBox="-100 -100 200 200" className="size-full overflow-visible">
+        {rhythm.hours.map((v, h) => {
+          const length = 6 + 42 * (v / hourMax);
+          return (
+            <g key={h} transform={`rotate(${(h / 24) * 360})`}>
+              <motion.g initial={anim ? { scale: 0 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 12, delay: 0.2 + h * 0.035 }} style={{ originX: 0, originY: 1 }}>
+                <motion.rect
+                  x={-2.6}
+                  y={-36 - length}
+                  width={5.2}
+                  height={length}
+                  rx={2.6}
+                  fill={h === peakHour ? fg : color}
+                  fillOpacity={h === peakHour ? 1 : 0.45 + 0.55 * (v / hourMax)}
+                  style={{ originY: 1 }}
+                  animate={anim ? { scaleY: [1, 0.72, 1] } : undefined}
+                  transition={anim ? { duration: 1.8, repeat: Infinity, ease: 'easeInOut', delay: 1.4 + h * 0.075 } : undefined}
+                />
+              </motion.g>
+            </g>
+          );
+        })}
+        <motion.g animate={anim ? { rotate: 360 } : undefined} transition={anim ? { duration: 60, repeat: Infinity, ease: 'linear' } : undefined}>
+          {rhythm.months.map((v, m) => {
+            const [x, y] = at(m, 12, 93);
+            return <circle key={m} cx={x} cy={y} r={1.8 + 3 * (monthMax ? v / monthMax : 0)} fill={color} fillOpacity={0.75} />;
+          })}
+        </motion.g>
+      </svg>
+      <motion.svg
+        viewBox="-24 -24 48 48"
+        className="absolute left-1/2 top-1/2 -ml-9 -mt-9 size-18 overflow-visible"
+        initial={anim ? { scale: 0, rotate: -30 } : false}
+        animate={anim ? { scale: 1, rotate: [0, -14, 12, -6, 0] } : { scale: 1 }}
+        transition={anim ? { scale: { type: 'spring', stiffness: 300, damping: 10, delay: 1.1 }, rotate: { duration: 0.9, delay: 2.2, repeat: Infinity, repeatDelay: 2.6 } } : undefined}
+      >
+        <TimeOfDayIcon kind={timeOfDay} color={fg} accent={color} />
+      </motion.svg>
+    </div>
+  );
+}
+
+/** Busiest time of day as a tiny drawing in the slide's colours, centred on (0,0) in a 48-unit box. */
+function TimeOfDayIcon({ kind, color, accent }: { kind: 'night' | 'morning' | 'day' | 'evening'; color: string; accent: string }) {
+  const rays = (count: number, from: number, to: number, start = 0, sweep = 360, cy = 0) =>
+    Array.from({ length: count }, (_, i) => {
+      const a = ((start + (sweep / (count - (sweep === 360 ? 0 : 1))) * i) * Math.PI) / 180;
+      return <line key={i} x1={from * Math.cos(a)} y1={cy + from * Math.sin(a)} x2={to * Math.cos(a)} y2={cy + to * Math.sin(a)} stroke={accent} strokeWidth={3} strokeLinecap="round" />;
+    });
+  if (kind === 'night')
+    return (
+      <>
+        <path d="M6 -16 A16 16 0 1 0 16 8 A12 12 0 1 1 6 -16 Z" fill={color} />
+        <path d="M15 -15 l1.6 3.4 3.4 1.6 -3.4 1.6 -1.6 3.4 -1.6 -3.4 -3.4 -1.6 3.4 -1.6 Z" fill={accent} />
+      </>
+    );
+  if (kind === 'day')
+    return (
+      <>
+        {rays(8, 15, 21)}
+        <circle r={10} fill={color} />
+      </>
+    );
+  // Morning and evening: half a sun on the horizon, with rays only for the sunrise.
+  return (
+    <>
+      {kind === 'morning' ? rays(5, 15, 21, 180, 180, 6) : null}
+      <path d="M-12 6 A12 12 0 0 1 12 6 Z" fill={color} />
+      <line x1={-20} y1={6} x2={20} y2={6} stroke={accent} strokeWidth={3} strokeLinecap="round" />
+      {kind === 'evening' ? (
+        <>
+          <line x1={-12} y1={13} x2={12} y2={13} stroke={accent} strokeWidth={3} strokeLinecap="round" strokeOpacity={0.6} />
+          <line x1={-6} y1={19} x2={6} y2={19} stroke={accent} strokeWidth={3} strokeLinecap="round" strokeOpacity={0.35} />
+        </>
+      ) : null}
+    </>
   );
 }
 

@@ -622,7 +622,7 @@ const summary: Builder = (w, year, P) => {
     title: 'Summary',
     palette: P.summary,
     render: () => (
-      <SlideFrame palette={P.summary} year={year} shapes="fingerprint" rhythm={w.rhythm}>
+      <SlideFrame palette={P.summary} year={year} shapes={P.texture}>
         <Reveal>
           <Kicker color={P.summary.accent}>{year} Wrapped</Kicker>
         </Reveal>
