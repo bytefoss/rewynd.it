@@ -80,15 +80,13 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                     )}
                   </NavLink>
                 );
+                const tooltip = !available ? 'Not in your export' : collapsed ? it.label : null;
                 return (
                   <li key={it.path}>
-                    {!available ? (
-                      <Tooltip content="Not in your export" side="right">
-                        {link}
-                      </Tooltip>
-                    ) : collapsed ? (
-                      <Tooltip content={it.label} side="right">
-                        {link}
+                    {tooltip ? (
+                      <Tooltip content={tooltip} side="right">
+                        {/* Wrapper keeps Radix's asChild from stringifying NavLink's className function. */}
+                        <span className="block">{link}</span>
                       </Tooltip>
                     ) : (
                       link
