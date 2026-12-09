@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
-import { MotionConfig } from 'framer-motion';
+import { MotionConfig, motion } from 'framer-motion';
 import { RefreshCw } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useApp } from './store';
@@ -75,7 +75,11 @@ function AppRoutes() {
 
   const page = (el: React.ReactNode) => (
     <ErrorBoundary>
-      <React.Suspense fallback={<PageFallback />}>{el}</React.Suspense>
+      <React.Suspense fallback={<PageFallback />}>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 32 }}>
+          {el}
+        </motion.div>
+      </React.Suspense>
     </ErrorBoundary>
   );
 
@@ -133,7 +137,7 @@ function UpdatePrompt() {
   }, [isUpdateReady, hasData, updateServiceWorker]);
   if (!isUpdateReady || !hasData) return null;
   return (
-    <div role="status" className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-lg">
+    <div role="status" className="fixed inset-x-3 bottom-3 z-50 mx-auto flex animate-pop max-w-md items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-lg">
       <RefreshCw className="size-4 shrink-0 text-accent" aria-hidden />
       <span className="flex-1">
         A new version of rewynd.it is ready.

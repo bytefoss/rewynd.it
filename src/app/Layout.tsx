@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
+import { motion } from 'framer-motion';
 import { Dialog as RDialog } from 'radix-ui';
 import { ChevronsLeft, ChevronsRight, Menu, Moon, Search, ShieldCheck, Sun, Monitor, EyeOff, Eye, Trash2, CalendarRange } from 'lucide-react';
 import { useApp } from './store';
@@ -61,22 +62,35 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                     aria-disabled={!available}
                     className={({ isActive }) =>
                       cn(
-                        'flex h-9 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] transition-colors duration-150',
-                        isActive ? 'bg-accent-soft font-medium text-accent-soft-foreground' : 'text-foreground/80 hover:bg-muted hover:text-foreground',
+                        'relative isolate flex h-9 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] transition-colors duration-150',
+                        isActive ? 'font-medium text-accent-soft-foreground' : 'text-foreground/80 hover:bg-muted hover:text-foreground',
                         !available && 'opacity-45',
                         collapsed && 'justify-center px-0',
                       )
                     }
                   >
-                    <it.icon className="size-[17px] shrink-0" aria-hidden />
-                    {!collapsed ? (
+                    {({ isActive }) => (
                       <>
-                        <span className="flex-1 truncate">{it.label}</span>
-                        {count != null && count > 0 ? <span className="text-[11px] tabular text-muted-foreground">{compact(count)}</span> : null}
-                        {it.path === '/wrapped' ? <Badge tone="accent">New</Badge> : null}
+                        {isActive ? (
+                          // The highlight glides between links; the mobile drawer gets its own so the two never swap.
+                          <motion.span
+                            layoutId={onNavigate ? 'nav-active-drawer' : 'nav-active'}
+                            className="absolute inset-0 -z-10 rounded-xl bg-accent-soft"
+                            transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                            aria-hidden
+                          />
+                        ) : null}
+                        <it.icon className="size-[17px] shrink-0" aria-hidden />
+                        {!collapsed ? (
+                          <>
+                            <span className="flex-1 truncate">{it.label}</span>
+                            {count != null && count > 0 ? <span className="text-[11px] tabular text-muted-foreground">{compact(count)}</span> : null}
+                            {it.path === '/wrapped' ? <Badge tone="accent">New</Badge> : null}
+                          </>
+                        ) : (
+                          <span className="sr-only">{it.label}</span>
+                        )}
                       </>
-                    ) : (
-                      <span className="sr-only">{it.label}</span>
                     )}
                   </NavLink>
                 );
@@ -229,7 +243,11 @@ export function Layout() {
               }
             />
             <Tooltip content={blur ? 'Turn off privacy blur' : 'Privacy blur: hide names and messages for screenshots'}>
-              <Button variant="ghost" size="icon" onClick={() => setSettings({ blur: !blur })} aria-pressed={blur} aria-label="Toggle privacy blur">
+              <Button variant="ghost" size="icon" onClick={() => {
+                  navigator.vibrate?.(10);
+                  setSettings({ blur: !blur });
+                }}
+                aria-pressed={blur} aria-label="Toggle privacy blur">
                 {blur ? <EyeOff /> : <Eye />}
               </Button>
             </Tooltip>

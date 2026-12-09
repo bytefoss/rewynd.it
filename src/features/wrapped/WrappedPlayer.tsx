@@ -95,7 +95,10 @@ export function WrappedPlayer({
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('button')) return;
     press.current = { t: performance.now(), x: e.clientX, y: e.clientY };
-    holdTimer.current = window.setTimeout(() => setPaused(true), 200);
+    holdTimer.current = window.setTimeout(() => {
+      navigator.vibrate?.(4);
+      setPaused(true);
+    }, 200);
   };
   const onPointerUp = (e: React.PointerEvent) => {
     if (holdTimer.current) clearTimeout(holdTimer.current);
@@ -105,11 +108,13 @@ export function WrappedPlayer({
     const dx = e.clientX - p.x;
     const dt = performance.now() - p.t;
     if (Math.abs(dx) > 50) {
+      navigator.vibrate?.(6);
       setPaused(false);
       go(dx < 0 ? i + 1 : i - 1);
       return;
     }
     if (dt < 250) {
+      navigator.vibrate?.(6);
       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
       go(e.clientX - rect.left < rect.width / 3 ? i - 1 : i + 1);
     }
@@ -146,7 +151,7 @@ export function WrappedPlayer({
               initial={reduce ? { opacity: 0 } : { x: dir * 60, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { x: -dir * 60, opacity: 0 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
+              transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 420, damping: 36 }}
               style={{ position: 'absolute', inset: 0 }}
             >
               <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: SLIDE_W, height: SLIDE_H }}>

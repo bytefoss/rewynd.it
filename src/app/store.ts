@@ -111,10 +111,12 @@ export const useApp = create<AppState>()(
             }),
           );
           setState({ data, status: 'ready', mediaAvailable: true, isDemo: !!opts?.demo, progress: null });
+          navigator.vibrate?.([12, 60, 24]);
           if (getState().remember && !opts?.demo) await set(IDB_KEY, data);
         } catch (e) {
           console.error(e);
           setState({ status: 'error', error: e instanceof Error ? e.message : String(e), progress: null });
+          navigator.vibrate?.([40, 50, 40]);
         }
       },
 

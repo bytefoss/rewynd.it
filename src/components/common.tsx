@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Inbox, type LucideIcon } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { animate, motion, useReducedMotion } from 'framer-motion';
 import { cn, fmt } from '../lib/cn';
 import { Card, CardContent, CardHeader, CardTitle } from './ui';
 
@@ -27,6 +27,18 @@ export function PageHeader({ title, description, actions, icon: Icon }: { title:
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
+}
+
+/** Counts up to `value` the first time it shows, so numbers land with a little momentum. */
+function CountUp({ value }: { value: number }) {
+  const reduce = useReducedMotion();
+  const [shown, setShown] = React.useState(0);
+  React.useEffect(() => {
+    if (reduce) return;
+    const run = animate(0, value, { duration: 0.9, ease: [0.16, 1, 0.3, 1], onUpdate: (v) => setShown(Math.round(v)) });
+    return () => run.stop();
+  }, [value, reduce]);
+  return <>{fmt(reduce ? value : shown)}</>;
 }
 
 export function StatTile({
@@ -72,7 +84,7 @@ export function StatTile({
       </div>
       <div>
         <div className="font-display text-[28px] font-semibold leading-none tracking-tight tabular">
-          {disabled ? '—' : typeof value === 'number' ? fmt(value) : (value ?? '—')}
+          {disabled ? '—' : typeof value === 'number' ? <CountUp value={value} /> : (value ?? '—')}
         </div>
         {hint ? <div className="mt-1.5 text-xs text-muted-foreground">{disabled ? 'Not in your export' : hint}</div> : null}
       </div>

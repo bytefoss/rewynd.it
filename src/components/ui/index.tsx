@@ -9,7 +9,7 @@ import { cn } from '../../lib/cn';
 
 /* ------------------------------------------------------------------ Button */
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 active:scale-[0.96] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 cursor-pointer',
   {
     variants: {
       variant: {
@@ -99,16 +99,21 @@ export function NativeSelect({ className, ...p }: React.SelectHTMLAttributes<HTM
 }
 
 /* ------------------------------------------------------------------ Switch */
-export function Switch({ className, ...p }: React.ComponentProps<typeof S.Root>) {
+export function Switch({ className, onCheckedChange, ...p }: React.ComponentProps<typeof S.Root>) {
   return (
     <S.Root
+      onCheckedChange={(checked) => {
+        navigator.vibrate?.(8);
+        onCheckedChange?.(checked);
+      }}
       className={cn(
-        'peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-accent data-[state=unchecked]:bg-input focus-visible:outline-2 focus-visible:outline-ring',
+        'group peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-accent data-[state=unchecked]:bg-input focus-visible:outline-2 focus-visible:outline-ring',
         className,
       )}
       {...p}
     >
-      <S.Thumb className="pointer-events-none block size-5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0" />
+      {/* The thumb stretches while pressed and springs into place. */}
+      <S.Thumb className="pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm transition-[translate,width] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:w-6 data-[state=checked]:translate-x-5 data-[state=checked]:group-active:translate-x-4 data-[state=unchecked]:translate-x-0" />
     </S.Root>
   );
 }
@@ -123,7 +128,7 @@ export function Tooltip({ content, children, side = 'top' }: { content: React.Re
         <Tip.Content
           side={side}
           sideOffset={6}
-          className="z-50 max-w-xs rounded-lg bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md"
+          className="z-50 max-w-xs origin-(--radix-tooltip-content-transform-origin) animate-pop rounded-lg bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md"
         >
           {content}
         </Tip.Content>
@@ -146,10 +151,10 @@ export function DialogContent({
 }: React.ComponentProps<typeof D.Content> & { title: string; description?: string; hideTitle?: boolean }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-[2px] data-[state=open]:animate-in" />
+      <D.Overlay className="fixed inset-0 z-50 animate-fade bg-[var(--overlay)] backdrop-blur-[2px]" />
       <D.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[min(92vw,560px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none',
+          'fixed left-1/2 top-1/2 z-50 max-h-[90dvh] animate-pop w-[min(92vw,560px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none',
           className,
         )}
         {...p}
@@ -173,11 +178,11 @@ export function DialogContent({
 export function SheetContent({ children, title, side = 'left' }: { children: React.ReactNode; title: string; side?: 'left' | 'bottom' }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-[var(--overlay)]" />
+      <D.Overlay className="fixed inset-0 z-50 animate-fade bg-[var(--overlay)]" />
       <D.Content
         className={cn(
           'fixed z-50 flex flex-col bg-sidebar shadow-xl focus:outline-none',
-          side === 'left' ? 'inset-y-0 left-0 w-[min(86vw,320px)] border-r border-border' : 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl border-t border-border',
+          side === 'left' ? 'inset-y-0 left-0 w-[min(86vw,320px)] animate-slide-left border-r border-border' : 'inset-x-0 bottom-0 max-h-[85dvh] animate-slide-up rounded-t-2xl border-t border-border',
         )}
       >
         <D.Title className="sr-only">{title}</D.Title>
@@ -215,7 +220,7 @@ export function DropdownMenuContent({ className, ...p }: React.ComponentProps<ty
       <DM.Content
         sideOffset={6}
         align="end"
-        className={cn('z-50 min-w-44 rounded-xl border border-border bg-card p-1 shadow-lg', className)}
+        className={cn('z-50 min-w-44 origin-(--radix-dropdown-menu-content-transform-origin) animate-pop rounded-xl border border-border bg-card p-1 shadow-lg', className)}
         {...p}
       />
     </DM.Portal>

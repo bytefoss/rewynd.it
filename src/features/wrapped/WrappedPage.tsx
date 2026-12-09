@@ -86,7 +86,9 @@ export default function WrappedPage() {
     setJob({ label, progress: 0, abort });
     setMsg(null);
     try {
-      return await fn(abort.signal, (p) => setJob((j) => (j ? { ...j, progress: p } : j)));
+      const result = await fn(abort.signal, (p) => setJob((j) => (j ? { ...j, progress: p } : j)));
+      navigator.vibrate?.([10, 40, 20]);
+      return result;
     } catch (e) {
       if ((e as DOMException).name !== 'AbortError') setMsg(`Couldn't finish: ${e instanceof Error ? e.message : String(e)}`);
       return undefined;
