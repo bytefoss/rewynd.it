@@ -44,7 +44,7 @@ export default defineConfig({
     cspPlugin(),
     VitePWA({
       registerType: 'prompt',
-      injectRegister: 'script',
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'rewynd.it — private Instagram export explorer',

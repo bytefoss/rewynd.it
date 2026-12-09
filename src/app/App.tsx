@@ -1,10 +1,12 @@
 import * as React from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { MotionConfig } from 'framer-motion';
+import { RefreshCw } from 'lucide-react';
+import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useApp } from './store';
 import { Layout } from './Layout';
 import { Landing } from '../features/landing/Landing';
-import { TooltipProvider, Skeleton } from '../components/ui';
+import { Button, TooltipProvider, Skeleton } from '../components/ui';
 import { ErrorBoundary } from './ErrorBoundary';
 import { CONNECTION_PAGES } from '../features/connections/configs';
 
@@ -115,6 +117,35 @@ function AppRoutes() {
   );
 }
 
+const UPDATE_CHECK_MS = 60 * 60 * 1000;
+
+function UpdatePrompt() {
+  const hasData = useApp((s) => !!s.data);
+  const isDataKept = useApp((s) => s.remember || s.isDemo);
+  const {
+    needRefresh: [isUpdateReady],
+    updateServiceWorker,
+  } = useRegisterSW({
+    onRegisteredSW: (_url, registration) => registration && setInterval(() => void registration.update(), UPDATE_CHECK_MS),
+  });
+  React.useEffect(() => {
+    if (isUpdateReady && !hasData) void updateServiceWorker(true);
+  }, [isUpdateReady, hasData, updateServiceWorker]);
+  if (!isUpdateReady || !hasData) return null;
+  return (
+    <div role="status" className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-lg">
+      <RefreshCw className="size-4 shrink-0 text-accent" aria-hidden />
+      <span className="flex-1">
+        A new version of rewynd.it is ready.
+        {isDataKept ? null : <span className="text-muted-foreground"> Reloading closes your export, so you'll need to open it again.</span>}
+      </span>
+      <Button size="sm" onClick={() => void updateServiceWorker(true)}>
+        Reload
+      </Button>
+    </div>
+  );
+}
+
 export function App() {
   useThemeClass();
   return (
@@ -123,6 +154,7 @@ export function App() {
         <HashRouter>
           <AppRoutes />
         </HashRouter>
+        <UpdatePrompt />
       </TooltipProvider>
     </MotionConfig>
   );
