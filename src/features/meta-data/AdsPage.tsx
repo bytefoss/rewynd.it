@@ -4,7 +4,7 @@ import { useData, useRange } from '../../app/hooks';
 import { useTimeZone } from '../../app/store';
 import { brandPartners, topCounts } from '../../lib/insights/activity';
 import { filterRange, formatDate } from '../../lib/insights/time';
-import { NotInExport, PageHeader, RankedList, Section, StatTile } from '../../components/common';
+import { NotInExport, PageHeader, Private, RankedList, Section, StatTile } from '../../components/common';
 import { VirtualTable } from '../../components/VirtualTable';
 import { Badge } from '../../components/ui';
 import { FactSections } from './FactSections';
@@ -42,7 +42,7 @@ export default function AdsPage() {
             search={(r, q) => r.name.toLowerCase().includes(q)}
             searchPlaceholder="Search advertisers"
             columns={[
-              { key: 'name', header: 'Advertiser', width: 'minmax(0,1.4fr)', render: (r) => r.name, csv: (r) => r.name },
+              { key: 'name', header: 'Advertiser', width: 'minmax(0,1.4fr)', render: (r) => <Private>{r.name}</Private>, csv: (r) => r.name },
               {
                 key: 'cats',
                 header: 'How they matched you',
@@ -89,7 +89,9 @@ export default function AdsPage() {
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {d.ads.offMeta.map((o) => (
               <li key={o.name} className="rounded-xl bg-muted/60 px-3 py-2.5">
-                <div className="font-medium">{o.name}</div>
+                <Private as="div" className="font-medium">
+                  {o.name}
+                </Private>
                 <div className="text-xs text-muted-foreground">
                   {fmt(o.events.length)} events
                   {o.events.length ? ` · latest ${formatDate(Math.max(...o.events.map((e) => e.ts ?? 0)) || null, tz)}` : ''}
