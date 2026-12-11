@@ -316,7 +316,8 @@ export function makeDemoExport(opts: DemoOptions = {}): Uint8Array {
   });
   const liked = Array.from({ length: 1600 }, () => {
     const owner = r() < 0.6 ? pick(favs) : pick(people);
-    const lv: unknown[] = [{ label: 'URL', value: 'https://www.instagram.com/p/DEMO/', href: 'https://www.instagram.com/p/DEMO/' }, ownerDict(owner)];
+    const url = r() < 0.4 ? 'https://www.instagram.com/reel/DEMO/' : 'https://www.instagram.com/p/DEMO/';
+    const lv: unknown[] = [{ label: 'URL', value: url, href: url }, ownerDict(owner)];
     if (r() < 0.6)
       lv.push({ title: 'Hashtags', dict: [{ dict: [{ label: 'Name', value: pick(TAGS) }], title: '' }, { dict: [{ label: 'Name', value: pick(TAGS) }], title: '' }] });
     if (r() < 0.05) lv.push({ title: 'Brand partner', dict: [{ dict: [{ label: 'Name', value: 'Brand' }, { label: 'Username', value: pick(BRANDS) }], title: '' }] });
@@ -339,6 +340,15 @@ export function makeDemoExport(opts: DemoOptions = {}): Uint8Array {
     media: [],
     label_values: [ownerDict(pick(favs))],
   })));
+  // Reel history: Instagram keeps ~1 month, watched in sessions of reels seconds apart.
+  const reelViews: unknown[] = [];
+  for (let day = 0; day < 30; day++)
+    for (let s = 1 + Math.floor(r() * 4); s > 0; s--) {
+      let t = nowS - day * DAY - Math.floor(r() * DAY);
+      for (let n = 10 + Math.floor(r() * 70); n > 0; n--, t += 8 + Math.floor(r() * 25))
+        if (t < nowS) reelViews.push({ timestamp: t, media: [], label_values: [ownerDict(pick(people))] });
+    }
+  put('ads_information/ads_and_topics/videos_watched.json', reelViews);
   put('your_instagram_activity/story_interactions/emoji_story_reactions.json', Array.from({ length: 8 }, () => ({
     timestamp: humanTs(),
     media: [],
@@ -411,7 +421,6 @@ export function makeDemoExport(opts: DemoOptions = {}): Uint8Array {
     media: [],
     label_values: [{ label: 'Name', vec: [{ value: 'Weekend hikers' }, { value: 'Technology early adopters' }, { value: 'Coffee lovers' }] }],
   });
-  put('ads_information/ads_and_topics/videos_watched.json', Array.from({ length: 30 }, () => ({ timestamp: humanTs(), media: [], label_values: [ownerDict(pick(people))] })));
   put('apps_and_websites_off_of_instagram/apps_and_websites/your_activity_off_meta_technologies.json', [
     {
       title: 'Demo Mart',

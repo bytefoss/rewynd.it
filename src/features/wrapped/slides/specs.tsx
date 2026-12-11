@@ -4,7 +4,7 @@
  */
 import * as React from 'react';
 import type { Archetype, WrappedData } from '../../../lib/insights/wrapped';
-import { MONTHS, hourLabel } from '../../../lib/insights/time';
+import { MONTHS, WEEKDAYS, hourLabel } from '../../../lib/insights/time';
 import { anonymizeName } from '../../../lib/privacy/mask';
 import { CountUp, Kicker, type Palette, Reveal, type ShapeKind, SlideFrame, useSlide } from './Slide';
 
@@ -73,7 +73,7 @@ function slidePalettes(id: Archetype['id']) {
   return {
     texture,
     intro: d0, followers: l0, ratio: d1, messages: l1, top: d0, busy: d1, voice: l0, shares: d0,
-    likes: l1, tags: d1, stories: l0, saved: d0, comments: l1, persona: d1, summary: l0,
+    likes: l1, tags: d1, reels: l0, reelTime: d0, reelYear: l1, habits: d0, stories: l0, saved: d0, comments: l1, persona: d1, summary: l0,
   };
 }
 type SlidePalettes = ReturnType<typeof slidePalettes>;
@@ -464,8 +464,161 @@ const hashtags: Builder = (w, year, P) => {
             </Reveal>
           ))}
           <Reveal delay={0.8} className="pt-4 text-[22px] font-semibold" style={{ color: P.tags.muted }}>
-            from posts you liked in {year}
+            from posts you liked in {year} <Tag kind="measured" palette={P.tags} />
           </Reveal>
+        </div>
+      </SlideFrame>
+    ),
+  };
+};
+
+const n1 = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
+const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+/** Instagram keeps only ~1 month of reel history, so every number says whether it was counted or extrapolated. */
+function Tag({ kind, palette }: { kind: 'measured' | 'projected'; palette: Palette }) {
+  return (
+    <span
+      className="ml-2 inline-block rounded-full px-2.5 py-0.5 align-middle text-[13px] font-bold uppercase tracking-[0.12em]"
+      style={kind === 'projected' ? { background: palette.accent, color: palette.bg } : { border: `1.5px solid ${palette.muted}`, color: palette.muted }}
+    >
+      {kind}
+    </span>
+  );
+}
+
+function Stat({ value, label, kind, palette, delay }: { value: string; label: string; kind: 'measured' | 'projected'; palette: Palette; delay: number }) {
+  return (
+    <Reveal delay={delay} className="rounded-3xl px-5 py-4" style={{ background: `color-mix(in srgb, ${palette.fg} 9%, ${palette.bg})` }}>
+      <div className="text-[44px] font-black leading-none tabular-nums">{value}</div>
+      <div className="mt-1 text-[17px] font-bold opacity-80">
+        {label}
+        <Tag kind={kind} palette={palette} />
+      </div>
+    </Reveal>
+  );
+}
+
+const reels: Builder = (w, year, P) => {
+  const r = w.reels;
+  if (!r || r.total < 10) return null;
+  return {
+    id: 'reels',
+    title: 'Reels watched',
+    palette: P.reels,
+    render: () => (
+      <SlideFrame palette={P.reels} year={year} shapes="circles">
+        <Reveal>
+          <Kicker color={P.reels.accent}>Reels</Kicker>
+        </Reveal>
+        <Reveal delay={0.15} className="mt-6">
+          <CountUp value={r.total} className="block text-[150px] font-black leading-none tracking-tighter" />
+          <div className="mt-2 text-[28px] font-bold">
+            reels watched <Tag kind="measured" palette={P.reels} />
+          </div>
+          <div className="mt-2 text-[22px] font-semibold" style={{ color: P.reels.muted }}>
+            {shortDay(r.first)} – {shortDay(r.last)} · {r.days} {r.days === 1 ? 'day' : 'days'}
+          </div>
+        </Reveal>
+        <div className="mt-auto grid gap-3">
+          <Stat value={n1(r.perDay)} label="reels a day on average" kind="measured" palette={P.reels} delay={0.4} />
+          <Stat value={r.record.count.toLocaleString()} label={`record day · ${fmtDay(r.record.day)}`} kind="measured" palette={P.reels} delay={0.55} />
+        </div>
+      </SlideFrame>
+    ),
+  };
+};
+
+const reelTime: Builder = (w, year, P) => {
+  const r = w.reels;
+  if (!r || r.total < 10) return null;
+  return {
+    id: 'reel-time',
+    title: 'Time on reels',
+    palette: P.reelTime,
+    render: () => (
+      <SlideFrame palette={P.reelTime} year={year} shapes={P.texture}>
+        <Reveal>
+          <Kicker color={P.reelTime.accent}>Time on reels</Kicker>
+        </Reveal>
+        <Reveal delay={0.15} className="mt-6">
+          <div className="text-[150px] font-black leading-none tracking-tighter tabular-nums">{n1(r.hours)}</div>
+          <div className="mt-2 text-[28px] font-bold">
+            hours of scrolling <Tag kind="measured" palette={P.reelTime} />
+          </div>
+          <div className="mt-2 text-[20px] font-semibold leading-snug" style={{ color: P.reelTime.muted }}>
+            Gaps of 5 minutes or less between reels, added up.
+          </div>
+        </Reveal>
+        <div className="mt-auto grid gap-3">
+          <Stat value={`${n1(r.hoursPerDay)} h`} label="a day on average" kind="measured" palette={P.reelTime} delay={0.4} />
+          <Stat value={`${n1(r.km)} km`} label={`thumb-scrolled in ${r.days} days`} kind="measured" palette={P.reelTime} delay={0.55} />
+        </div>
+      </SlideFrame>
+    ),
+  };
+};
+
+const reelYear: Builder = (w, year, P) => {
+  const r = w.reels;
+  if (!r || r.total < 10) return null;
+  const y = r.perYear;
+  return {
+    id: 'reel-year',
+    title: 'A year of reels',
+    palette: P.reelYear,
+    render: () => (
+      <SlideFrame palette={P.reelYear} year={year} shapes="blob">
+        <Reveal>
+          <Kicker color={P.reelYear.accent}>At this pace, a year of reels is</Kicker>
+        </Reveal>
+        <Reveal delay={0.15} className="mt-6">
+          <div className="text-[130px] font-black leading-none tracking-tighter tabular-nums">{Math.round(y.hours).toLocaleString()}</div>
+          <div className="mt-2 text-[28px] font-bold">
+            hours <Tag kind="projected" palette={P.reelYear} />
+          </div>
+        </Reveal>
+        <div className="mt-auto grid grid-cols-2 gap-3">
+          <Stat value={n1(y.days)} label="full days" kind="projected" palette={P.reelYear} delay={0.35} />
+          <Stat value={n1(y.months)} label="months (30 days)" kind="projected" palette={P.reelYear} delay={0.45} />
+          <Stat value={`${Math.round(y.km).toLocaleString()} km`} label="scrolled" kind="projected" palette={P.reelYear} delay={0.55} />
+          <Stat value={n1(r.perDay * 365 / 1000) + 'k'} label="reels" kind="projected" palette={P.reelYear} delay={0.65} />
+        </div>
+        <Reveal delay={0.8} className="mt-4 text-[17px] font-semibold leading-snug" style={{ color: P.reelYear.muted }}>
+          Instagram only keeps about a month of reel history, so these are your daily averages × 365.
+        </Reveal>
+      </SlideFrame>
+    ),
+  };
+};
+
+const habits: Builder = (w, year, P) => {
+  const h = w.habits;
+  if (h.activeDays < 5) return null;
+  const tiles: [string, string][] = [
+    ['posts liked', w.likes.total.toLocaleString()],
+    ['story likes', w.likes.stories.toLocaleString()],
+    ['of your likes were reels', `${Math.round(w.likes.reelShare * 100)}%`],
+    ['days active of 365', h.activeDays.toLocaleString()],
+    ['peak hour', h.peakHour == null ? '' : hourLabel(h.peakHour)],
+    ['peak weekday', h.peakWeekday == null ? '' : WEEKDAYS[h.peakWeekday]],
+    ['busiest month', h.peakMonth == null ? '' : MONTHS[h.peakMonth]],
+  ];
+  return {
+    id: 'habits',
+    title: 'Your habits',
+    palette: P.habits,
+    render: () => (
+      <SlideFrame palette={P.habits} year={year} shapes={P.texture}>
+        <Reveal>
+          <Kicker color={P.habits.accent}>Your habits</Kicker>
+        </Reveal>
+        <div className="mt-auto grid grid-cols-2 gap-3">
+          {tiles
+            .filter(([, v]) => v)
+            .map(([l, v], i) => (
+              <Stat key={l} value={v} label={l} kind="measured" palette={P.habits} delay={0.15 + i * 0.08} />
+            ))}
         </div>
       </SlideFrame>
     ),
@@ -659,7 +812,7 @@ const summary: Builder = (w, year, P) => {
   };
 };
 
-export const SLIDE_BUILDERS: Builder[] = [intro, followers, ratio, messages, topPerson, busiest, voice, shares, likes, hashtags, stories, saved, comments, persona, summary];
+export const SLIDE_BUILDERS: Builder[] = [intro, followers, ratio, messages, topPerson, busiest, voice, shares, likes, hashtags, reels, reelTime, reelYear, habits, stories, saved, comments, persona, summary];
 
 export function buildSlides(w: WrappedData, themeId: Archetype['id'] = w.archetype.id): SlideSpec[] {
   const palettes = slidePalettes(themeId);

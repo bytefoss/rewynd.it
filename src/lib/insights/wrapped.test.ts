@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wrappedWindow } from './wrappedWindow';
-import { archetype, type ArchetypeInput } from './wrapped';
+import { archetype, type ArchetypeInput, reelStats } from './wrapped';
 
 const local = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
 
@@ -45,5 +45,38 @@ describe('archetype rules', () => {
     const a = archetype(base);
     expect(a.id).toBe('explorer');
     expect(a.triggers.length).toBeGreaterThan(0);
+  });
+});
+
+describe('reelStats', () => {
+  const min = 60_000;
+  const t0 = Date.UTC(2026, 11, 1, 10);
+  // Day 1: three reels 2 min apart, then a 10-min gap (new session) and one more 1 min later.
+  // Day 3: one reel. Covered span = 3 days.
+  const times = [t0, t0 + 2 * min, t0 + 4 * min, t0 + 14 * min, t0 + 15 * min, t0 + 2 * 86_400_000];
+  const r = reelStats(times, 'UTC')!;
+
+  it('counts reels, span, average and record day', () => {
+    expect(r.total).toBe(6);
+    expect([r.first, r.last, r.days]).toEqual(['2026-12-01', '2026-12-03', 3]);
+    expect(r.perDay).toBe(2);
+    expect(r.record).toEqual({ day: '2026-12-01', count: 5 });
+  });
+
+  it('adds only gaps of 5 minutes or less', () => {
+    expect(r.hours * 60).toBeCloseTo(5); // 2 + 2 + 1
+    expect(r.hoursPerDay * 60).toBeCloseTo(5 / 3);
+  });
+
+  it('projects a year and scroll distance', () => {
+    expect(r.km).toBeCloseTo(6 * 15.5 / 100_000);
+    expect(r.perYear.hours).toBeCloseTo(r.hoursPerDay * 365);
+    expect(r.perYear.days).toBeCloseTo(r.perYear.hours / 24);
+    expect(r.perYear.months).toBeCloseTo(r.perYear.hours / 720);
+    expect(r.perYear.km).toBeCloseTo((r.km / 3) * 365);
+  });
+
+  it('is null without reels', () => {
+    expect(reelStats([], 'UTC')).toBeNull();
   });
 });
