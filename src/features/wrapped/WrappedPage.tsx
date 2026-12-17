@@ -136,7 +136,7 @@ export default function WrappedPage() {
         }
       />
       <Section title="Before you share">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex items-center justify-between gap-4 rounded-xl bg-muted/60 p-4">
             <span>
               <span className="block font-medium">Anonymize before sharing</span>
@@ -149,7 +149,7 @@ export default function WrappedPage() {
               <span className="block font-medium">Year</span>
               <span className="text-sm text-muted-foreground">Slides without enough data for the year are skipped.</span>
             </span>
-            <NativeSelect value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Wrapped year">
+            <NativeSelect className="shrink-0" value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Wrapped year">
               {[...new Set([win.year, ...years])].sort((a, b) => b - a).map((y) => (
                 <option key={y} value={y}>
                   {y}
@@ -157,12 +157,12 @@ export default function WrappedPage() {
               ))}
             </NativeSelect>
           </label>
-          <label className="flex items-center justify-between gap-4 rounded-xl bg-muted/60 p-4">
+          <label className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-muted/60 p-4">
             <span>
               <span className="block font-medium">Colours</span>
               <span className="text-sm text-muted-foreground">Matched to your personality, or pick your own.</span>
             </span>
-            <NativeSelect value={themeChoice} onChange={(e) => setThemeChoice(e.target.value as typeof themeChoice)} aria-label="Wrapped colours">
+            <NativeSelect className="w-full" value={themeChoice} onChange={(e) => setThemeChoice(e.target.value as typeof themeChoice)} aria-label="Wrapped colours">
               <option value="auto">Match my personality ({THEME_NAMES[wrapped.archetype.id]})</option>
               {Object.entries(THEME_NAMES).map(([id, name]) => (
                 <option key={id} value={id}>
